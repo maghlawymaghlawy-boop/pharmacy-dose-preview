@@ -399,7 +399,8 @@
 <script src="ods-dose.js?v=2"></script>
 <script src="who-adult.js?v=2"></script>
 <script src="child-qa.js?v=2"></script>
-<script src="supp-dose.js?v=1"></script>
+<script src="supp-dose.js?v=2"></script>
+<script src="combo-label.js?v=1"></script>
 <script src="fda-dose.js?v=6"></script>
 <script src="combo-dose.js?v=1"></script>
 <script>
@@ -2497,6 +2498,15 @@ function dsComboHtml(row){
     <div class="ds-ref">جرعة بالسن من المرجع العام — راجع نشرة الصنف قبل الاستخدام.</div>
     ${srcBtn(combo.child)}`;
 }
+function dsComboLabelFor(active){
+  const L=window.COMBO_LABEL||{};
+  const parts=String(active||'').toLowerCase().split('+').map(x=>x.trim()).sort();
+  for(const k in L){
+    const kp=k.toLowerCase().split('+').map(x=>x.trim()).sort();
+    if(kp.length===parts.length && kp.every((x,i)=>x===parts[i])) return L[k];
+  }
+  return null;
+}
 function dsCompoundHtml(row){
   const D=window.ODS_DOSE||{};
   const raw=String(row.active||'').split('+').map(x=>x.trim()).filter(Boolean);
@@ -2515,6 +2525,11 @@ function dsCompoundHtml(row){
   const SD=(window.SUPP_DOSE||{});
   const _key=String(row.en||'').toLowerCase().replace(/\s+/g,' ').trim();
   const sd=SD[_key]||null;
+  const cl=dsComboLabelFor(row.active);
+  const clBlock = cl? `<div class="ds-dose-big" style="font-size:17px;">الجرعة المعتادة (كبار)</div>
+       <div class="ds-quote" style="margin-top:6px;">${esc(cl.dose)}</div>
+       <div class="ds-src">النص منقول من ملصق الصنف على DailyMed/openFDA · <a href="https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${encodeURIComponent(cl.setid||'')}" target="_blank" rel="noopener">افتح الملصق</a></div>
+       <div style="border-top:1px dashed var(--border);margin:10px 0 6px;"></div>` : '';
   const doseBlock = sd
     ? `<div class="ds-dose-big" style="font-size:17px;">الجرعة المعتادة</div>
        <div class="ds-dose-big">${esc(sd.dose)}</div>
@@ -2522,7 +2537,7 @@ function dsCompoundHtml(row){
        <div class="ds-src">النص منقول من ${esc(sd.src||'نشرة المنتج')}${sd.link? ` · <a href="${esc(sd.link)}" target="_blank" rel="noopener">افتح المصدر</a>`:''}</div>`
     : `<div class="ds-dose-big" style="font-size:17px;">الجرعة</div>
        <div class="empty-state">الجرعة: راجع النشرة — مفيش جرعة معتادة مسجلة للصنف ده من مصدر رسمي.</div>`;
-  const head=`${doseBlock}<div class="ds-dose-big" style="font-size:15px;margin-top:10px;">منتج مركّب — الجرعات دي لكل مكوّن على حدة، مش جرعة المنتج.</div>`;
+  const head=`${clBlock}${doseBlock}<div class="ds-dose-big" style="font-size:15px;margin-top:10px;">منتج مركّب — الجرعات دي لكل مكوّن على حدة، مش جرعة المنتج.</div>`;
   if(suppN>=2){
     const saved=dsAmtGet(row);
     const amountsBlock=dsCompAmountsHtml(row, items);
@@ -2745,6 +2760,13 @@ function dsResultHtml(row, who){
 }
 function dsSuppHtml(row, supp){
   const ageM=dsAgeMonths();
+  const _k=String(row.en||'').toLowerCase().replace(/\s+/g,' ').trim();
+  const _sd=(window.SUPP_DOSE||{})[_k];
+  const doseFirst = _sd? `<div class="ds-dose-big" style="font-size:17px;">الجرعة المعتادة</div>
+    <div class="ds-quote" style="margin-top:6px;">${esc(_sd.dose)}</div>
+    ${_sd.conc? `<div class="ds-hint">التركيز: ${esc(_sd.conc)}</div>`:''}
+    <div class="ds-src">${esc(_sd.src||'نشرة المنتج')}${_sd.link? ` · <a href="${esc(_sd.link)}" target="_blank" rel="noopener">افتح المصدر</a>`:''}</div>
+    <div style="border-top:1px dashed var(--border);margin:10px 0 6px;"></div>` : '';
   const pick=(rows)=>{
     if(!rows||!rows.length) return null;
     if(ageM===null) return null;
@@ -2754,7 +2776,7 @@ function dsSuppHtml(row, supp){
     return rows[Math.min(idx, rows.length-1)];
   };
   const rec=pick(supp.rec), ul=pick(supp.ul);
-  return `<div class="ds-dose-big" style="font-size:19px;">جرعة يومية موصى بها <span>(مش جرعة علاجية)</span></div>
+  return `${doseFirst}<div class="ds-dose-big" style="font-size:19px;">جرعة يومية موصى بها <span>(مش جرعة علاجية)</span></div>
     ${ageM!==null? `<div class="dg-kv"><span>حسب سنك</span><b>${esc(rec?rec[0]:'—')}: ${esc(rec?rec[1]:'—')}</b></div>`:''}
     ${ul? `<div class="dg-kv"><span>حد الأمان (UL)</span><b>${esc(ul[1])}</b></div>`:''}
     <div class="ds-hint">الجرعة دي للشخص السليم حسب السن (RDA/AI) من NIH Office of Dietary Supplements — مش جرعة علاجية ومش مرتبطة بالوزن.</div>
