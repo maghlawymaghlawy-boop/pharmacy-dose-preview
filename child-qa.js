@@ -16,5 +16,13 @@ window.DS_CHILD_QA={
   prednisolone:{capPerDose:60, capPerDay:60},
   doxycycline:{capPerDose:100, capPerDay:200, minAgeYears:8, warn:'المرجع: فوق 8 سنين — تحت السن ده خطر تلوين الأسنان.'},
   allopurinol:{capPerDay:400},
-  solifenacin:{minAgeYears:2}
+  solifenacin:{minAgeYears:2},
+  ceftriaxone:{capPerDose:1000, capPerDay:1000},
+  cefotaxime:{capPerDay:12000},
+  fluconazole:{},
+  omeprazole:{},
+  ondansetron:{},
+  dexamethasone:{},
+  clindamycin:{},
+  lidocaine:{}
 };

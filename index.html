@@ -2038,6 +2038,18 @@ function dsSuppFor(active){
   }
   return null;
 }
+function dsSegCap(seg){
+  const t=String(seg||'');
+  const m1=t.match(/\(\s*(?:usual\s+)?maximum\s+(?:dose\s+)?([\d.]+)\s*(mg|g|microgram|micrograms|mcg)\s*(?:\/\s*day|daily|per day)?\s*\)/i);
+  const m2=t.match(/maximum\s+(?:daily\s+)?(?:dose\s+)?([\d.]+)\s*(mg|g)\s*(?:\/\s*day|daily|per day)?/i);
+  const mm=m1||m2;
+  if(!mm) return null;
+  let v=parseFloat(mm[1]); const u=mm[2].toLowerCase();
+  if(u==='g') v*=1000;
+  if(u==='microgram'||u==='micrograms'||u==='mcg') v/=1000;
+  const perDay=/\/\s*day|daily|per day/i.test(mm[0]);
+  return {v, perDay};
+}
 function dsParseDose(text, ageMonths){
   const t = dsSegment(text, ageMonths);
   const m = t.match(/(\d+(?:\.\d+)?)(?:\s*[–\-]\s*(\d+(?:\.\d+)?))?\s*mg\/kg/i);
@@ -2669,8 +2681,15 @@ function dsResultHtml(row, who){
       const lowTxt=parsed.low===parsed.high? String(parsed.low) : parsed.low+'–'+parsed.high;
       let lo=Math.round(parsed.low*w.kg*10)/10, hi=Math.round(parsed.high*w.kg*10)/10;
       let dayLo=Math.round(parsed.low*w.kg*(times||1)*10)/10, dayHi=Math.round(parsed.high*w.kg*(times||1)*10)/10;
-      let perDoseCap = cfgC.capPerDose!=null? cfgC.capPerDose : (cfgC.capPerDay!=null? (times&&times>1? Math.round(cfgC.capPerDay/times*10)/10 : cfgC.capPerDay) : null);
-      let perDayCap  = cfgC.capPerDay!=null? cfgC.capPerDay : (cfgC.capPerDose!=null? cfgC.capPerDose*(times||1) : null);
+      let capDose = cfgC.capPerDose!=null? cfgC.capPerDose : null;
+      let capDay  = cfgC.capPerDay!=null? cfgC.capPerDay : null;
+      if(capDose==null && capDay==null){
+        const sc=dsSegCap(parsed.seg||segTxt||'');
+        if(!sc){ body=`<div class="ds-hint">المرجع مش ذاكر سقف الجرعة صراحة للمادة دي — مفيش حساب آلي.</div><div class="ds-ref">راجع النص المنقول تحت ونشرة الصنف.</div>`; }
+        else if(sc.perDay) capDay=sc.v; else capDose=sc.v;
+      }
+      let perDoseCap = capDose!=null? capDose : (capDay!=null? (times&&times>1? Math.round(capDay/times*10)/10 : capDay) : null);
+      let perDayCap  = capDay!=null? capDay : (capDose!=null? capDose*(times||1) : null);
       if(cfgC.capPerKgDay!=null){ const kc=cfgC.capPerKgDay*w.kg; perDayCap = perDayCap!=null? Math.min(perDayCap,kc) : kc; }
       if(cfgC.capPerKgPerDose!=null){ const kd=cfgC.capPerKgPerDose*w.kg; perDoseCap = perDoseCap!=null? Math.min(perDoseCap,kd) : kd; }
       let capHit=false;
