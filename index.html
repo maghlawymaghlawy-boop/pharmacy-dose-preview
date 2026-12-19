@@ -2622,7 +2622,8 @@ function dsResultHtml(row, who){
       <div class="ds-ref">${esc(cfgC.warn||'راجع النشرة قبل أي استخدام.')}</div>`;
     return null;
   })();
-  const parsed = ageGate? null : (dsDoseAmbiguous(who.dose) ? null : dsParseDose(who.dose, ageM));
+  const segTxt = ageGate? null : dsSegment(who.dose, ageM);
+  const parsed = ageGate? null : (dsDoseAmbiguous(segTxt) ? null : dsParseDose(segTxt, ageM));
   let body='';
   if(ageGate){ body=ageGate; }
   else if(!parsed){
