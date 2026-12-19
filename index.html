@@ -2636,7 +2636,7 @@ function dsResultHtml(row, who){
   })();
   const segTxt = ageGate? null : dsSegment(who.dose, ageM);
   if(cfgC){
-    const segHasParenteral=/\bIV\b|\bIM\b|intravenous|intramuscular|infusion|injection/i.test(segTxt||'');
+    const segHasParenteral=/\bIV\b|\bIM\b|intravenous|intramuscular|infusion|injection/i.test(String(who.dose||''));
     if(nonOralF) return dsTextOnly(who, 'جرعة الأطفال') + `<div class="ds-ref">الشكل الصيدلي (${esc(formTxt)}) مش فموي — جرعة المرجع دي مش ليه. راجع النشرة.</div>`;
     if(injectableF && !segHasParenteral) return dsTextOnly(who, 'جرعة الأطفال') + `<div class="ds-ref">الشكل ده حقن، وجرعة المرجع فموية — مفيش حساب آلي. راجع النشرة.</div>`;
   }
