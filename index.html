@@ -394,6 +394,7 @@
 </div>
 <div id="toast"></div>
 
+<script src="who-dose.js?v=1"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -1891,148 +1892,132 @@ function renderMonthlyList(){
 
 
 
-/* ================= تبويب حاسبة الجرعات ================= */
-/* كل صف: الدواء، الاستطباب، مجم/كجم للجرعة (مدى)، عدد المرات، أقصى جرعة يومية مجم، أقل سن بالأشهر، الطريقة، المرجع */
-const DOSE_TABLE = [
- {id:'paracetamol', en:'Paracetamol', ar:'باراسيتامول', ind:'ألم وحرارة', low:10, high:15, times:4, maxDay:75, minAge:0, route:'فموي', adult:1000, ref:'openFDA label e7058d1f — 15 mg/kg every 6 h, max 75 mg/kg/day', note:'الحد الأقصى اليومي 75 مجم/كجم'},
- {id:'ibuprofen', en:'Ibuprofen', ar:'إيبوبروفين', ind:'ألم وحرارة', low:5, high:10, times:3, maxDay:30, minAge:6, route:'فموي', adult:400, ref:'openFDA label 141b6717 — 10 mg/kg every 6–8 h', note:'ممنوع أقل من 6 شهور'},
- {id:'amoxicillin', en:'Amoxicillin', ar:'أموكسيسيلين', ind:'عدوى بكتيرية', low:45, high:45, times:2, maxDay:4000, minAge:3, route:'فموي', adult:1000, ref:'openFDA label 57477f96 — 90 mg/kg/day ÷ كل 12 ساعة (≤40 كجم)', note:''},
- {id:'amoxclav', en:'Amoxicillin + Clavulanate', ar:'أموكسيسيلين + كلافولانيك', ind:'عدوى بكتيرية', low:45, high:45, times:2, maxDay:4000, minAge:3, route:'فموي', adult:1000, ref:'openFDA label 57477f96 — 90 mg/kg/day ÷ كل 12 ساعة (على مكون الأموكسيسيلين)', note:'الجرعة محسوبة على مكون الأموكسيسيلين'},
- {id:'azithromycin', en:'Azithromycin', ar:'أزيثرومايسين', ind:'عدوى تنفسية/أذن', low:10, high:10, times:1, maxDay:500, minAge:6, route:'فموي', adult:500, ref:'openFDA label 6efa1622 — 10 mg/kg once daily لمدة 3 أيام', note:''},
- {id:'cefixime', en:'Cefixime', ar:'سيفيكسيم', ind:'عدوى بكتيرية', low:8, high:8, times:1, maxDay:400, minAge:6, route:'فموي', adult:400, ref:'openFDA label a9c2b4fe — 8 mg/kg/day', note:''},
- {id:'cefuroxime', en:'Cefuroxime axetil', ar:'سيفيوروكسيم أكسيتيل', ind:'عدوى بكتيرية', low:25, high:25, times:3, maxDay:100, minAge:3, route:'فموي', adult:500, ref:'openFDA label 6874a295 — 50–100 mg/kg/day ÷ كل 6–8 ساعات', note:''},
- {id:'cephalexin', en:'Cephalexin', ar:'سيفاليكسين', ind:'عدوى جلد/حلق', low:12.5, high:25, times:4, maxDay:100, minAge:12, route:'فموي', adult:500, ref:'openFDA label fc0f8e56 — 25–50 mg/kg/day ÷ كل 6 ساعات', note:''},
- {id:'erythromycin', en:'Erythromycin', ar:'إريثرومايسين', ind:'عدوى بكتيرية', low:10, high:12.5, times:4, maxDay:50, minAge:0, route:'فموي', adult:500, ref:'openFDA label 0ca6c02b — 30–50 mg/kg/day ÷ كل 6 ساعات', note:''},
- {id:'clarithromycin', en:'Clarithromycin', ar:'كلاريثرومايسين', ind:'عدوى بكتيرية', low:7.5, high:7.5, times:2, maxDay:1000, minAge:6, route:'فموي', adult:500, ref:'openFDA label 5fdeb8a8 — 15 mg/kg/day ÷ كل 12 ساعة', note:''},
- {id:'metronidazole', en:'Metronidazole', ar:'ميترونيدازول', ind:'عدوى طفيلية/لاهوائية', low:12, high:16, times:3, maxDay:1500, minAge:0, route:'فموي', adult:500, ref:'openFDA label 29651ae0 — 35–50 mg/kg/day ÷ 3 جرعات', note:''},
- {id:'fluconazole', en:'Fluconazole', ar:'فلوكونازول', ind:'عدوى فطرية', low:3, high:6, times:1, maxDay:400, minAge:6, route:'فموي', adult:150, ref:'openFDA label 43cd3f95 — 6 mg/kg أول يوم ثم 3 mg/kg يوميًا', note:'أول يوم 6 مجم/كجم ثم 3 مجم/كجم'},
- {id:'acyclovir', en:'Acyclovir', ar:'أسيكلوفير', ind:'جديري مائي', low:20, high:20, times:4, maxDay:3200, minAge:24, route:'فموي', adult:800, ref:'openFDA label cb9a2970 — 20 mg/kg 4 مرات يوميًا لمدة 5 أيام', note:'للأطفال 2 سنة وأكثر'},
- {id:'prednisolone', en:'Prednisolone', ar:'بريدنيزولون', ind:'ربو/التهاب', low:1, high:2, times:1, maxDay:60, minAge:0, route:'فموي', adult:40, ref:'openFDA label 10b381fc — 1–2 mg/kg/day في حالات الربو غير المضبوط', note:''},
- {id:'ondansetron', en:'Ondansetron', ar:'أوندانسيترون', ind:'قىء', low:0.15, high:0.15, times:3, maxDay:16, minAge:6, route:'وريدي', adult:16, ref:'openFDA label 299c1fbd — 0.15 mg/kg/dose (بحد أقصى 16 مجم)', note:'الحد الأقصى للجرعة الواحدة 16 مجم'},
- {id:'albuterol', en:'Salbutamol (oral)', ar:'سالبوتامول فموي', ind:'أزمة شعبية', low:0.1, high:0.1, times:3, maxDay:6, minAge:24, route:'فموي', adult:4, ref:'openFDA label 474dd04b — 0.1 mg/kg ثلاث مرات يوميًا (2–5 سنوات)', note:'الأفضل بخاخ — الفموي أقل استخدامًا'},
- {id:'cetirizine', en:'Cetirizine', ar:'سيتيريزين', ind:'حساسية', low:0.25, high:0.25, times:2, maxDay:10, minAge:12, route:'فموي', adult:10, ref:'openFDA label faedd9f8 — متوسط 0.25 mg/kg مرتين يوميًا (12–24 شهر)', note:''},
- {id:'ranitidine', en:'Ranitidine', ar:'رانيتيدين', ind:'حموضة/ارتجاع', low:2.5, high:5, times:2, maxDay:300, minAge:0, route:'فموي', adult:150, ref:'openFDA label b4d3aa30 — 5–10 mg/kg/day ÷ جرعتين', note:''},
- {id:'oseltamivir', en:'Oseltamivir', ar:'أوسيلتاميفير', ind:'إنفلونزا', low:0, high:0, times:2, maxDay:150, minAge:12, route:'فموي', adult:75, ref:'openFDA label 187a99bd — جرعات حسب الوزن: ≤15 كجم 30 مجم، 15–23 كجم 45 مجم، 23–40 كجم 60 مجم، >40 كجم 75 مجم', note:'الجرعة حسب الوزن مش مجم/كجم', bands:[[15,30],[23,45],[40,60],[999,75]]},
- {id:'esomeprazole', en:'Esomeprazole', ar:'إيزوميبرازول', ind:'حموضة/ارتجاع', low:0, high:0, times:1, maxDay:40, minAge:12, route:'فموي', adult:20, ref:'openFDA label 1278c4e8 — 1–11 سنة 10 مجم، 12 سنة وأكثر 20–40 مجم', note:'الجرعة بالسن مش بالوزن', ageDose:[[11,10],[999,20]]}
-];
-
-
-/* ---------- حاسبة الجرعات: المنطق والواجهة ---------- */
-let DS = {q:'', drug:null, mode:'child', weight:'', age:'', ageUnit:'year', prod:null};
-
-function dsNorm(t){ return String(t||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\w\u0600-\u06ff]+/g,' ').trim(); }
-function dsFind(q){
-  const n = dsNorm(q);
-  if(!n) return DOSE_TABLE;
-  return DOSE_TABLE.filter(d=> dsNorm(d.en).includes(n) || dsNorm(d.ar).includes(n) || dsNorm(d.ind).includes(n) || dsNorm(d.id).includes(n));
-}
-function dsApls(ageYears){ return Math.round(2*(ageYears+4)*10)/10; }
-function dsWeight(){
-  const w = parseFloat(DS.weight);
-  if(w>0) return {kg:w, est:false};
-  const a = parseFloat(DS.age);
-  if(a>0){
-    const years = DS.ageUnit==='month' ? a/12 : a;
-    if(years>=1 && years<=10) return {kg:dsApls(years), est:true, years};
-    return {kg:null, est:true, outOfRange:true, years};
+/* ================= تبويب حاسبة الجرعات (WHO Model Formulary for Children 2010) ================= */
+const WHO_PDF = 'https://iris.who.int/bitstream/handle/10665/44309/9789241599320_eng.pdf';
+const DS_SALT = new Set('sodium potassium calcium magnesium hydrochloride hcl dihydrate monohydrate sulfate sulphate succinate fumarate tartrate citrate maleate mesylate besylate phosphate nitrate acetate propionate dipropionate valerate benzoate carbonate bicarbonate gluconate lactate oxalate palmitate stearate chloride bromide iodide hydrate anhydrous'.split());
+const DS_SYN = {acetaminophen:'paracetamol', albuterol:'salbutamol', acyclovir:'aciclovir', cephalexin:'cefalexin',
+  adrenaline:'epinephrine (adrenaline)', epinephrine:'epinephrine (adrenaline)', methylprednisolone:'prednisolone',
+  phytonadione:'phytomenadione', 'vitamin k1':'phytomenadione', cotrimoxazole:'sulfamethoxazole + trimethoprim',
+  'co-trimoxazole':'sulfamethoxazole + trimethoprim', zinc:'zinc sulfate', cholecalciferol:'colecalciferol',
+  'vitamin d3':'colecalciferol', 'vitamin a':'retinol', 'vitamin c':'ascorbic acid', 'vitamin b6':'pyridoxine',
+  'vitamin b1':'thiamine', 'vitamin b2':'riboflavin'};
+function dsBaseActives(a){
+  const out=[];
+  for(const part of String(a||'').toLowerCase().split(/[+\/]/)){
+    const w=part.replace(/[^a-z0-9\- ]/g,' ').split(/\s+/).filter(x=>x && !DS_SALT.has(x));
+    if(w.length) out.push(w.join(' '));
   }
-  return {kg:null, est:false};
-}
-function dsAgeMonths(){
-  const a = parseFloat(DS.age);
-  if(!(a>0)) return null;
-  return DS.ageUnit==='month' ? a : a*12;
-}
-function dsCompute(){
-  const d = DS.drug; if(!d) return null;
-  const out = {d};
-  if(d.bands || d.ageDose){
-    const a = dsAgeMonths();
-    const w = dsWeight();
-    out.special = true;
-    if(d.bands){
-      if(!w.kg) return Object.assign(out,{error:'اكتب الوزن — الجرعة هنا حسب الوزن'});
-      const band = d.bands.find(b=> w.kg < b[0]) || d.bands[d.bands.length-1];
-      out.mg = band[1]; out.mgLow = band[1]; out.mgHigh = band[1]; out.bandNote = `وزن ${w.kg} كجم → ${band[1]} مجم`;
-    } else {
-      const months = (a===null && w.kg) ? null : a;
-      if(months===null) return Object.assign(out,{error:'اكتب السن — الجرعة هنا حسب السن'});
-      const band = d.ageDose.find(b=> (months/12) <= b[0]) || d.ageDose[d.ageDose.length-1];
-      out.mg = band[1]; out.mgLow = band[1]; out.mgHigh = band[1]; out.bandNote = `${Math.floor(months/12)} سنة → ${band[1]} مجم`;
-    }
-    out.est = w.est;
-    return out;
-  }
-  if(DS.mode==='adult'){
-    out.mgLow = d.adult; out.mgHigh = d.adult; out.mg = d.adult; out.adult = true;
-    return out;
-  }
-  const w = dsWeight();
-  if(!w.kg) return Object.assign(out,{error: w.outOfRange? 'معادلة الوزن من السن معمولة للأعمار 1–10 سنة — اكتب الوزن' : 'اكتب الوزن أو السن'});
-  out.kg = w.kg; out.est = w.est;
-  let lo = d.low * w.kg, hi = d.high * w.kg;
-  const cap = d.maxDay / d.times;
-  let capped = false;
-  if(hi > cap){ hi = cap; lo = Math.min(lo, cap); capped = true; }
-  out.mgLow = Math.round(lo*10)/10; out.mgHigh = Math.round(hi*10)/10; out.mg = out.mgHigh; out.capped = capped;
   return out;
 }
-function dsVolume(mg, strength){
-  const m = String(strength||'').match(/(\d+(?:\.\d+)?)\s*mg\s*(?:\/\s*(\d+(?:\.\d+)?)\s*ml|\/\s*ml)/i);
-  if(!m) return null;
-  const mgAmt = parseFloat(m[1]);
-  const mlAmt = m[2] ? parseFloat(m[2]) : 1;
-  if(!(mgAmt>0) || !(mlAmt>0)) return null;
-  const perMl = mgAmt/mlAmt;
-  return Math.round((mg/perMl)*10)/10;
+function dsWhoFor(active){
+  const D = window.WHO_DOSE || {};
+  for(const b of dsBaseActives(active)){
+    const key = DS_SYN[b] || b;
+    if(D[key]) return D[key];
+    if(D[b]) return D[b];
+  }
+  return null;
 }
-function dsProducts(d){
+function dsParseDose(text){
+  const t = String(text||'');
+  const m = t.match(/(\d+(?:\.\d+)?)(?:\s*[–\-]\s*(\d+(?:\.\d+)?))?\s*mg\/kg/i);
+  if(!m) return null;
+  const low = parseFloat(m[1]), high = m[2]? parseFloat(m[2]) : low;
+  let times = null;
+  const ev = t.match(/every\s+(\d+)(?:\s*[–\-]\s*(\d+))?\s*(hours|h)\b/i);
+  if(ev){ const a=parseInt(ev[1],10); const b=ev[2]?parseInt(ev[2],10):a; times = Math.max(1, Math.round(24/Math.max(a,b))); }
+  if(!times){
+    const td = t.match(/(one|two|three|four|five|\d+)\s*(?:or\s*(one|two|three|four|five|\d+))?\s*times\s+daily/i);
+    if(td){ const map={one:1,two:2,three:3,four:4,five:5}; const a=map[td[1]]||parseInt(td[1],10); const b=td[2]?(map[td[2]]||parseInt(td[2],10)):a; times=Math.max(a,b); }
+  }
+  const maxM = t.match(/maximum daily dose is (\d+(?:\.\d+)?)\s*mg\/kg/i);
+  return {low, high, times, maxPerKgDay: maxM? parseFloat(maxM[1]) : null};
+}
+let DS = {q:'', row:null, mode:'child', weight:'', age:'', ageUnit:'year', prod:null};
+function dsNorm(t){ return String(t||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\w\u0600-\u06ff]+/g,' ').trim(); }
+function dsApls(ageYears){ return Math.round(2*(ageYears+4)*10)/10; }
+function dsWeight(){
+  const w=parseFloat(DS.weight);
+  if(w>0) return {kg:w, est:false};
+  const a=parseFloat(DS.age);
+  if(a>0){
+    const years = DS.ageUnit==='month'? a/12 : a;
+    if(years>=1 && years<=10) return {kg:dsApls(years), est:true};
+    return {kg:null, est:true, outOfRange:true};
+  }
+  return {kg:null};
+}
+function dsSearch(q){
   if(typeof DG_ROWS==='undefined' || !DG_ROWS.length) return [];
-  const term = dsNorm(d.id==='amoxclav' ? 'amoxicillin' : (d.id==='albuterol'?'salbutamol':d.id));
-  const out=[];
+  const n=dsNorm(q); if(!n) return [];
+  const out=[]; const seen=new Set();
   for(let i=0;i<DG_ROWS.length && out.length<40;i++){
-    const r = DG_ROWS[i];
-    const act = dsNorm(r[3]);
-    if(!act || !act.includes(term)) continue;
-    const form = String(r[4]||'');
-    if(!/شراب|معلق|نقط|قطرة|محلول/.test(form)) continue;
-    const st = String(r[5]||'');
-    if(!/mg/i.test(st) || !/ml/i.test(st)) continue;
-    if(dsVolume(1, st)===null) continue;
-    out.push({i, en:r[0], ar:r[1], st, form});
+    const r=DG_ROWS[i];
+    const en=dsNorm(r[0]), ar=dsNorm(r[1]), ac=dsNorm(r[3]);
+    if(!(en.includes(n)||ar.includes(n)||ac.includes(n))) continue;
+    const key=dsNorm(r[0])+'|'+dsNorm(r[3]);
+    if(seen.has(key)) continue; seen.add(key);
+    out.push({i, en:r[0], ar:r[1], active:r[3], form:r[4], st:r[5]});
   }
   return out;
 }
 function dsLoadData(){
   if(typeof DG_ROWS!=='undefined' && DG_ROWS.length) return;
   if(window.__dsLoading) return;
-  window.__dsLoading = true;
-  const files = ['drugs-data.js','drugs-extra.js'];
+  window.__dsLoading=true;
+  const files=['drugs-data.js','drugs-extra.js'];
   const next=(k)=>{
-    if(k>=files.length){ window.__dsLoading=false; DG_ROWS = (window.DRUGS_DATA&&window.DRUGS_DATA.rows)?window.DRUGS_DATA.rows.concat(window.DRUGS_EXTRA||[]):DG_ROWS; DG_IDX=null; const box=document.querySelector('#dsResult'); if(box) dsRender(); return; }
-    const sc=document.createElement('script'); sc.src=files[k]; sc.onload=()=>next(k+1); sc.onerror=()=>{window.__dsLoading=false;}; document.body.appendChild(sc);
+    if(k>=files.length){ window.__dsLoading=false;
+      DG_ROWS=(window.DRUGS_DATA&&window.DRUGS_DATA.rows)?window.DRUGS_DATA.rows.concat(window.DRUGS_EXTRA||[]):DG_ROWS;
+      DG_IDX=null; dsRender(); return; }
+    const sc=document.createElement('script'); sc.src=files[k]; sc.onload=()=>next(k+1); sc.onerror=()=>{window.__dsLoading=false;};
+    document.body.appendChild(sc);
   };
   next(0);
 }
+function dsVolume(mg, strength){
+  const m=String(strength||'').match(/(\d+(?:\.\d+)?)\s*mg\s*(?:\/\s*(\d+(?:\.\d+)?)\s*ml|\/\s*ml)/i);
+  if(!m) return null;
+  const mgAmt=parseFloat(m[1]), mlAmt=m[2]?parseFloat(m[2]):1;
+  if(!(mgAmt>0)||!(mlAmt>0)) return null;
+  return Math.round((mg/(mgAmt/mlAmt))*10)/10;
+}
+function dsLiquids(active){
+  if(typeof DG_ROWS==='undefined' || !DG_ROWS.length) return [];
+  const bases=dsBaseActives(active); if(!bases.length) return [];
+  const out=[];
+  for(let i=0;i<DG_ROWS.length && out.length<30;i++){
+    const r=DG_ROWS[i];
+    const rb=dsBaseActives(r[3]);
+    if(rb.length!==1 || rb[0]!==bases[0]) continue;
+    if(!/شراب|معلق|نقط|قطرة|محلول/.test(String(r[4]||''))) continue;
+    const st=String(r[5]||'');
+    if(!/mg/i.test(st)||!/ml/i.test(st)) continue;
+    if(dsVolume(1,st)===null) continue;
+    out.push({i, en:r[0], ar:r[1], st});
+  }
+  return out;
+}
 function dsRender(){
-  const root = document.getElementById('tabContent'); if(!root) return;
-  const d = DS.drug;
-  const res = d ? dsCompute() : null;
-  const list = dsFind(DS.q);
+  const root=document.getElementById('tabContent'); if(!root) return;
+  const row=DS.row;
+  const who=row? dsWhoFor(row.active) : null;
+  const list=DS.q? dsSearch(DS.q) : [];
   root.innerHTML = `
     <div class="dg-screen-title">حاسبة الجرعات</div>
     <div class="card" style="margin-bottom:12px;">
-      <input id="dsSearch" type="search" placeholder="اكتب اسم الدواء (عربي أو إنجليزي)..." value="${esc(DS.q)}" autocomplete="off">
-      <div class="ds-list" id="dsList">
-        ${list.slice(0,12).map(x=>`<button type="button" class="ds-chip${d&&d.id===x.id?' on':''}" data-id="${x.id}">${esc(x.en)} <span>${esc(x.ar)}</span></button>`).join('') || '<div class="empty-state">مفيش دواء بالاسم ده في الجدول</div>'}
+      <input id="dsSearch" type="search" placeholder="اكتب اسم الدواء أو المادة الفعالة..." value="${esc(DS.q)}" autocomplete="off">
+      <div class="ds-list">
+        ${list.slice(0,10).map(x=>`<button type="button" class="ds-chip${row&&row.i===x.i?' on':''}" data-i="${x.i}">${esc(x.en)}<span>${esc(x.active||'')}</span></button>`).join('') || (DS.q? '<div class="empty-state">مفيش نتيجة</div>':'')}
       </div>
+      ${(typeof DG_ROWS==='undefined'||!DG_ROWS.length)? '<div class="ds-hint">بيتحمل كتالوج الأصناف…</div>':''}
     </div>
-    ${d? `
+    ${row? `
     <div class="card" style="margin-bottom:12px;">
-      <p class="section-title" style="margin-bottom:8px;">${esc(d.en)} <span class="dg-sub">${esc(d.ar)} · ${esc(d.ind)}</span></p>
+      <p class="section-title" style="margin-bottom:6px;">${esc(row.en)} <span class="dg-sub">${esc(row.active||'المادة الفعالة غير محددة')}</span></p>
       <div class="ds-seg">
-        <button type="button" data-mode="adult" class="${DS.mode==='adult'?'on':''}">كبير</button>
         <button type="button" data-mode="child" class="${DS.mode==='child'?'on':''}">طفل</button>
+        <button type="button" data-mode="adult" class="${DS.mode==='adult'?'on':''}">كبير</button>
       </div>
       ${DS.mode==='child'? `
       <div class="ds-inputs">
@@ -2040,59 +2025,72 @@ function dsRender(){
         <label>أو السن<input id="dsAge" type="number" inputmode="decimal" min="0" step="0.1" value="${esc(DS.age)}" placeholder="مثال 4"></label>
         <label>وحدة السن<select id="dsAgeUnit"><option value="year"${DS.ageUnit==='year'?' selected':''}>سنة</option><option value="month"${DS.ageUnit==='month'?' selected':''}>شهر</option></select></label>
       </div>
-      <div class="ds-hint">الوزن المكتوب يدويًا هو الأساس. لو كتبت السن بس: الوزن = 2 × (السن + 4) — معادلة APLS التقديرية للأعمار 1–10 سنة.</div>` : `<div class="ds-hint">جرعة الكبار من نفس المرجع — راجعها مع النشرة.</div>`}
+      <div class="ds-hint">الوزن المكتوب يدويًا هو الأساس. لو كتبت السن بس: الوزن = 2 × (السن + 4) — تقديري (APLS) للأعمار 1–10 سنة.</div>`:''}
     </div>
-    <div class="card" id="dsResult">${dsResultHtml(res)}</div>`: ''}
+    <div class="card" id="dsResult">${dsResultHtml(row, who)}</div>`:''}
     ${dgFoot()}
   `;
-  const inp = root.querySelector('#dsSearch');
-  inp.addEventListener('input', ()=>{ DS.q = inp.value; clearTimeout(window.__dsT); window.__dsT=setTimeout(dsRender, 120); });
-  root.querySelectorAll('.ds-chip').forEach(b=> b.onclick = ()=>{ DS.drug = DOSE_TABLE.find(x=>x.id===b.dataset.id); DS.prod=null; dsLoadData(); dsRender(); });
-  root.querySelectorAll('.ds-seg button').forEach(b=> b.onclick = ()=>{ DS.mode=b.dataset.mode; dsRender(); });
-  const w = root.querySelector('#dsWeight'); if(w) w.oninput = ()=>{ DS.weight = w.value; dsUpdateResult(); };
-  const a = root.querySelector('#dsAge'); if(a) a.oninput = ()=>{ DS.age = a.value; dsUpdateResult(); };
-  const au = root.querySelector('#dsAgeUnit'); if(au) au.onchange = ()=>{ DS.ageUnit = au.value; dsUpdateResult(); };
-  dsWireProducts();
+  const inp=root.querySelector('#dsSearch');
+  if(inp) inp.addEventListener('input', ()=>{ DS.q=inp.value; clearTimeout(window.__dsT); window.__dsT=setTimeout(dsRender,120); });
+  root.querySelectorAll('.ds-chip').forEach(b=> b.onclick=()=>{ const i=Number(b.dataset.i); const r=DG_ROWS[i]; DS.row={i, en:r[0], ar:r[1], active:r[3], form:r[4], st:r[5]}; DS.prod=null; dsRender(); });
+  root.querySelectorAll('.ds-seg button').forEach(b=> b.onclick=()=>{ DS.mode=b.dataset.mode; dsRender(); });
+  const w=root.querySelector('#dsWeight'); if(w) w.oninput=()=>{ DS.weight=w.value; dsUpdate(); };
+  const a=root.querySelector('#dsAge'); if(a) a.oninput=()=>{ DS.age=a.value; dsUpdate(); };
+  const au=root.querySelector('#dsAgeUnit'); if(au) au.onchange=()=>{ DS.ageUnit=au.value; dsUpdate(); };
+  dsWireProd();
 }
-function dsUpdateResult(){
-  const box = document.getElementById('dsResult'); if(!box) return;
-  box.innerHTML = dsResultHtml(dsCompute());
-  dsWireProducts();
+function dsUpdate(){
+  const box=document.getElementById('dsResult'); if(!box||!DS.row) return;
+  box.innerHTML=dsResultHtml(DS.row, dsWhoFor(DS.row.active));
+  dsWireProd();
 }
-function dsResultHtml(res){
-  if(!res) return '';
-  if(res.error) return `<div class="empty-state">${esc(res.error)}</div>`;
-  const d = res.d;
-  const perDose = res.mgLow===res.mgHigh ? `${res.mgLow} مجم` : `${res.mgLow} – ${res.mgHigh} مجم`;
-  return `
-    <div class="ds-dose-big">${perDose} <span>للجرعة</span></div>
-    <div class="dg-kv"><span>عدد المرات</span><b>${d.times} مرة يوميًا</b></div>
-    <div class="dg-kv"><span>الطريقة</span><b>${esc(d.route)}</b></div>
-    ${res.kg? `<div class="dg-kv"><span>الوزن المستخدم</span><b>${res.kg} كجم ${res.est? '<span class="dg-diff">تقديري من السن</span>':''}</b></div>`:''}
-    ${res.capped? `<div class="dg-kv"><span>تنبيه</span><b>اتقصّت على أقصى جرعة يومية (${d.maxDay} مجم/يوم)</b></div>`:''}
-    ${res.bandNote? `<div class="dg-kv"><span>حسب الجدول</span><b>${esc(res.bandNote)}</b></div>`:''}
-    ${d.note? `<div class="ds-hint">${esc(d.note)}</div>`:''}
-    ${dsProductsHtml(d, res)}
-    <div class="dg-use-foot" style="margin-top:10px;"><span class="dg-src">حساب آلي — راجع النشرة والمرجع</span></div>
-    <div class="ds-ref">المرجع: ${esc(d.ref)}</div>
-  `;
+function dsResultHtml(row, who){
+  if(!who){
+    return `<div class="empty-state">الجرعة مش متوفرة في المرجع (WHO Model Formulary for Children 2010) للمادة الفعالة: ${esc(row.active||'غير محددة')}</div>
+      <div class="ds-ref">مفيش أي رقم من برّه المرجع.</div>`;
+  }
+  const parsed=dsParseDose(who.dose);
+  let body='';
+  if(DS.mode==='adult'){
+    const adult=/adult/i.test(who.dose);
+    body = adult
+      ? `<div class="ds-hint">المرجع فيه نص للبالغين — راجع النص المنقول تحت.</div>`
+      : `<div class="empty-state">المرجع ده للأطفال — مفيش جرعة للبالغين في المرجع.</div>`;
+  } else if(!parsed){
+    body = `<div class="ds-hint">الجرعة في المرجع مكتوبة بالوزن/السن لكن مش بصيغة مجم/كجم — راجع النص المنقول تحت.</div>`;
+  } else {
+    const w=dsWeight();
+    if(!w.kg){ body=`<div class="empty-state">${w.outOfRange? 'معادلة الوزن من السن للأعمار 1–10 سنة — اكتب الوزن' : 'اكتب الوزن أو السن'}</div>`; }
+    else {
+      const lo=Math.round(parsed.low*w.kg*10)/10, hi=Math.round(parsed.high*w.kg*10)/10;
+      const times=parsed.times;
+      body = `<div class="ds-dose-big">${lo===hi? lo+' مجم' : lo+' – '+hi+' مجم'} <span>للجرعة</span></div>
+        <div class="dg-kv"><span>الوزن المستخدم</span><b>${w.kg} كجم ${w.est?'<span class="dg-diff">تقديري من السن</span>':''}</b></div>
+        ${times? `<div class="dg-kv"><span>عدد المرات</span><b>${times} مرة يوميًا</b></div>`:''}
+        ${parsed.maxPerKgDay? `<div class="dg-kv"><span>أقصى جرعة يومية</span><b>${Math.round(parsed.maxPerKgDay*w.kg*10)/10} مجم/يوم (${parsed.maxPerKgDay} مجم/كجم/يوم)</b></div>`:''}
+        ${dsProductsHtml(row, hi)}`;
+    }
+  }
+  return `${body}
+    <div class="ds-src">الجرعة منقولة من WHO Model Formulary for Children 2010 — صفحة ${who.page} · <a href="${WHO_PDF}" target="_blank" rel="noopener">افتح المرجع (PDF)</a></div>
+    <div class="ds-quote">${esc(who.dose)}</div>
+    <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>`;
 }
-function dsProductsHtml(d, res){
-  const prods = dsProducts(d);
-  if(!prods.length) return `<div class="ds-hint" style="margin-top:8px;">مفيش شراب/معلق بالتركيز مسجل في الكاتالوج للدواء ده — الجرعة بالمجم فوق.</div>`;
-  const sel = DS.prod!==null ? prods.find(p=>p.i===DS.prod) : null;
+function dsProductsHtml(row, mg){
+  const prods=dsLiquids(row.active);
+  if(!prods.length) return `<div class="ds-hint" style="margin-top:8px;">مفيش شراب/معلق بالتركيز مسجل في الكاتالوج للمادة دي — الجرعة بالمجم فوق.</div>`;
+  const sel=DS.prod!==null? prods.find(p=>p.i===DS.prod):null;
   return `<div class="ds-prod">
     <div class="ds-prod-h">كام مل من الشراب الموجود عندنا</div>
-    <select id="dsProd">
-      <option value="">اختار الصنف</option>
+    <select id="dsProd"><option value="">اختار الصنف</option>
       ${prods.map(p=>`<option value="${p.i}"${DS.prod===p.i?' selected':''}>${esc(p.en)} — ${esc(p.st)}</option>`).join('')}
     </select>
-    ${sel? `<div class="ds-ml">${dsVolume(res.mg, sel.st)} مل لكل جرعة <span>(التركيز ${esc(sel.st)})</span></div>`:''}
+    ${sel? `<div class="ds-ml">${dsVolume(mg, sel.st)} مل لكل جرعة <span>(التركيز ${esc(sel.st)})</span></div>`:''}
   </div>`;
 }
-function dsWireProducts(){
-  const sel = document.getElementById('dsProd');
-  if(sel) sel.onchange = ()=>{ DS.prod = sel.value? Number(sel.value):null; dsUpdateResult(); };
+function dsWireProd(){
+  const sel=document.getElementById('dsProd');
+  if(sel) sel.onchange=()=>{ DS.prod=sel.value? Number(sel.value):null; dsUpdate(); };
 }
 function mountDoseTab(root){ dsLoadData(); dsRender(); }
 
