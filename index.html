@@ -2146,6 +2146,20 @@ function dsUpdate(){
   dsWireProd(); dsWireSrc();
 }
 function dsResultHtml(row, who){
+  if(DS.mode==='adult'){
+    const ad=dsAdultFor(row.active);
+    if(!ad) return `<div class="empty-state">مفيش جرعة للكبار في المصادر للمادة: ${esc(row.active||'')}</div>
+      <div class="ds-ref">ممنوع نعرض جرعة الأطفال على الكبار.</div>`;
+    const seg=String(ad.dose).match(/(ADULT[^;]*?(?:;|$))/i);
+    return `<div class="ds-dose-big" style="font-size:17px;">جرعة الكبار</div>
+      <div class="ds-quote" style="margin-top:6px;">${esc(seg? seg[1] : ad.dose.slice(0,300))}</div>
+      <button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
+      <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
+        <div class="ds-src">الجرعة منقولة من WHO Model Formulary 2008 — صفحة ${ad.page} · <a href="${(window.WHO_ADULT_SRC||{}).url||''}" target="_blank" rel="noopener">افتح المرجع (PDF)</a></div>
+        <div class="ds-quote">${esc(ad.dose)}</div>
+        <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>
+      </div>`;
+  }
   const supp=dsSuppFor(row.active);
   if(supp) return dsSuppHtml(row, supp);
   const topical=/كريم|مرهم|جل|لوشن|شامبو|غسول|صابون|مرطب/.test(String(row.form||''));
@@ -2156,28 +2170,13 @@ function dsResultHtml(row, who){
       <div class="ds-ref">مفيش أي رقم من برّه المرجع.</div>`;
   }
   const ageM = DS.mode==='child' ? dsAgeMonths() : null;
-  const parsed=dsParseDose(who.dose, ageM);
+  const parsed = dsParseDose(who.dose, ageM);
   let body='';
-  if(DS.mode==='adult'){
-    const ad=dsAdultFor(row.active);
-    if(!ad){
-      return `<div class="empty-state">مفيش جرعة للكبار في المصادر للمادة: ${esc(row.active||'')}</div>
-        <div class="ds-ref">ممنوع نعرض جرعة الأطفال على الكبار.</div>`;
-    }
-    const seg=String(ad.dose).match(/(ADULT[^;]*?(?:;|$))/i);
-    return `<div class="ds-dose-big" style="font-size:17px;">جرعة الكبار</div>
-      <div class="ds-quote" style="margin-top:6px;">${esc(seg? seg[1] : ad.dose.slice(0,300))}</div>
-      <button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
-      <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
-        <div class="ds-src">الجرعة منقولة من WHO Model Formulary 2008 — صفحة ${ad.page} · <a href="${(window.WHO_ADULT_SRC||{}).url||''}" target="_blank" rel="noopener">افتح المرجع (PDF)</a></div>
-        <div class="ds-quote">${esc(ad.dose)}</div>
-        <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>
-      </div>`;
-  } else if(!parsed){
+  if(!parsed){
     body = `<div class="ds-hint">الجرعة في المرجع مكتوبة بالوزن/السن لكن مش بصيغة مجم/كجم — راجع النص المنقول تحت.</div>`;
   } else {
     const w=dsWeight();
-    if(!w.kg){ body=`<div class="empty-state">${w.outOfRange? 'معادلة الوزن من السن للأعمار 1–10 سنة — اكتب الوزن' : 'اكتب الوزن أو السن'}</div>`; }
+    if(!w.kg){ body=`<div class="empty-state">${w.outOfRange? 'معادلة الوزن من السن للأعمار 1–10 سنة بس — اكتب الوزن' : 'اكتب الوزن أو السن'}</div>`; }
     else {
       const lo=Math.round(parsed.low*w.kg*10)/10, hi=Math.round(parsed.high*w.kg*10)/10;
       const times=parsed.times;
