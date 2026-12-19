@@ -2768,7 +2768,7 @@ function dsResultHtml(row, who){
         ${(perDoseCap!=null||perDayCap!=null)? `<div class="dg-kv"><span>${esc(cfgC.capLabel||'السقف من المرجع')}</span><b dir="ltr" style="unicode-bidi:isolate;">${perDoseCap!=null? perDoseCap+' مجم/جرعة':''}${perDoseCap!=null&&perDayCap!=null? ' · ':''}${perDayCap!=null? Math.round(perDayCap*10)/10+' مجم/يوم':''}</b></div>`:''}
         ${capHit? `<div class="ds-hint" style="color:#B8443A;">الجرعة المحسوبة كانت فوق السقف — اتعرض السقف من المرجع.</div>`:''}
         ${cfgC.warn? `<div class="ds-hint" style="color:#B8443A;">${esc(cfgC.warn)}</div>`:''}
-        ${dsProductsHtml(row, hi)}`;
+        ${dsProductsHtml(row, hi, times)}`;
     }
   }
   return `${body}
@@ -2810,7 +2810,9 @@ function dsSuppHtml(row, supp){
       <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>
     </div>`;
 }
-function dsProductsHtml(row, mg){
+function dsProductsHtml(row, mg, times){
+  const _t=times||null;
+  const _timesTxt=_t? (_t>1? _t+' مرات يوميًا' : 'مرة يوميًا') : null;
   const isLiquid = /شراب|معلق|نقط|قطرة|محلول/.test(String(row.form||''));
   if(!isLiquid) return `<div class="ds-hint" style="margin-top:8px;">الصنف ده مش سائل (${esc(row.form||'شكل غير محدد')}) — الجرعة بالمجم فوق.</div>`;
   const prods=dsLiquids(row.active);
@@ -2826,7 +2828,7 @@ function dsProductsHtml(row, mg){
         <span style="font-size:12.5px;">مجم/مل</span>
         <button type="button" class="btn small" id="dsConcSave">حفظ التركيز</button>
       </div>
-      ${conc? `<div class="ds-ml">${dsVolume(mg, conc+' mg/ml')} مل لكل جرعة <span>(التركيز ${esc(String(conc))} مجم/مل)</span></div>`:''}
+      ${conc? `<div class="ds-ml">${dsVolume(mg, conc+' mg/ml')} مل${_timesTxt? ' · '+_timesTxt:''} <span>(التركيز ${esc(String(conc))} مجم/مل)</span></div>${_timesTxt&&_t>1? `<div class="ds-hint">الإجمالي: ${Math.round(parseFloat(dsVolume(mg, conc+' mg/ml'))*_t*10)/10} مل في اليوم</div>`:''}`:''}
     </div>`;
     return box;
   }
@@ -2840,7 +2842,7 @@ function dsProductsHtml(row, mg){
     <select id="dsProd">
       ${prods.map(p=>`<option value="${p.i}"${p.i===selIdx?' selected':''}>${esc(p.en)} — ${esc(p.st)}</option>`).join('')}
     </select>
-    ${sel? `<div class="ds-ml">${dsVolume(mg, sel.st)} مل لكل جرعة <span>(التركيز ${esc(sel.st)})</span></div>`:''}
+    ${sel? `<div class="ds-ml">${dsVolume(mg, sel.st)} مل${_timesTxt? ' · '+_timesTxt:''} <span>(التركيز ${esc(sel.st)})</span></div>${_timesTxt&&_t>1? `<div class="ds-hint">الإجمالي: ${Math.round(parseFloat(dsVolume(mg, sel.st))*_t*10)/10} مل في اليوم</div>`:''}`:''}
   </div>`;
 }
 function dsWireSrc(){
