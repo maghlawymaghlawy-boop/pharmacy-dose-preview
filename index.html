@@ -399,7 +399,7 @@
 <script src="ods-dose.js?v=2"></script>
 <script src="who-adult.js?v=2"></script>
 <script src="child-qa.js?v=2"></script>
-<script src="fda-dose.js?v=4"></script>
+<script src="fda-dose.js?v=5"></script>
 <script src="combo-dose.js?v=1"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
@@ -2602,7 +2602,7 @@ function dsTextOnly(who, label){
 function dsNonOralForm(row){
   const f=String(row.form||''), n=String(row.en||'')+' '+String(row.ar||'');
   if(/فموي|oral|عن طريق الفم/i.test(f)) return null;
-  if(/محلول|لوشن|سبراي|سبراى|دهان|صبغة|topical|lotion|spray|solution/i.test(f)) return f;
+  if(/محلول|لوشن|سبراي|سبراى|دهان|صبغة|جيل|ايمولجيل|إيمولجيل|topical|lotion|spray|solution|emulgel|gel/i.test(f)) return f;
   if(!f.trim()){ const oralName=/شراب|معلق|أقراص|اقراص|كبسول|لبوس|suspension|syrup|tablet|capsule|oral/i.test(n); if(!oralName) return 'شكل غير محدد'; }
   if(/قطرة|نقط|لبوس|تحاميل|تحميلة|كريم|مرهم|جل|لوشن|شامبو|غسول|صابون|مرطب|بخاخ|سبراي/.test(f)) return f;
   if(/(eye|ear|ophthal|otic|nasal|rectal|vaginal|drop|ointment|cream|gel|lotion|shampoo)/i.test(f)) return f;
@@ -2611,7 +2611,12 @@ function dsNonOralForm(row){
 }
 function dsResultHtml(row, who){
   const _no=dsNonOralForm(row);
-  if(_no && who){ return dsTextOnly(who, DS.mode==='adult'? 'جرعة الكبار':'جرعة الأطفال') + `<div class="ds-ref">الشكل الصيدلي (${esc(_no)}) مش فموي — مفيش جرعة فموية بتعرض ليه. راجع النشرة.</div>`; }
+  if(_no){
+    const _lab = DS.mode==='adult'? 'جرعة الكبار':'جرعة الأطفال';
+    const _src = who || (DS.mode==='adult'? dsAdultFor(row.active) : null);
+    if(_src && (_src.dose||_src.text)) return dsTextOnly(_src, _lab) + `<div class="ds-ref">الشكل الصيدلي (${esc(_no)}) مش فموي — مفيش جرعة فموية بتعرض ليه. راجع النشرة.</div>`;
+    return `<div class="ds-dose-big" style="font-size:15px;">${_lab}</div><div class="empty-state">الشكل الصيدلي (${esc(_no)}) مش فموي — مفيش جرعة فموية بتعرض ليه.</div><div class="ds-ref">راجع النشرة.</div>`;
+  }
   if(dsIngredientList(row.active).length>1){
     try{ const c=dsComboHtml(row); if(c) return c; }catch(e){}
     return dsCompoundHtml(row);
@@ -2623,6 +2628,8 @@ function dsResultHtml(row, who){
     if(!dsVerifiedAdult(row)) return dsTextOnly(ad, 'جرعة الكبار');
     const seg=ad.src==='openFDA' ? null : String(ad.dose).match(/(ADULT[^;]*?(?:;|$))/i);
     return `<div class="ds-dose-big" style="font-size:17px;">جرعة الكبار</div>
+      ${ad.ind? `<div class="dg-kv"><span>الاستطباب</span><b style="font-weight:600;font-size:12px;">${esc(ad.ind)}</b></div>`:''}
+      ${ad.max? `<div class="dg-kv"><span>أقصى جرعة في الملصق</span><b dir="ltr" style="unicode-bidi:isolate;">${esc(ad.max)}</b></div>`:''}
       <div class="ds-quote" style="margin-top:6px;">${esc(seg? seg[1] : String(ad.dose).replace(/^\(?\s*\d+(\.\d+)*\s*(,\s*\d+(\.\d+)*\s*)*\)?\s*/,'').replace(/^\d+\.\d+\s+/,'').replace(/^[•·]\s*/,'').slice(0,320))}</div>
       <button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
       <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
