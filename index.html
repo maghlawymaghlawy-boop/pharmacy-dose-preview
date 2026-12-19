@@ -2145,7 +2145,41 @@ function dsUpdate(){
   box.innerHTML=dsResultHtml(DS.row, dsWhoFor(DS.row.active));
   dsWireProd(); dsWireSrc();
 }
+function dsAgePick(rows){
+  if(!rows||!rows.length) return null;
+  const ageM=dsAgeMonths(); if(ageM===null) return null;
+  const y=ageM/12;
+  let idx=0;
+  if(y<0.5) idx=0; else if(y<1) idx=1; else if(y<4) idx=2; else if(y<9) idx=3; else if(y<14) idx=4; else if(y<19) idx=5; else idx=6;
+  return rows[Math.min(idx, rows.length-1)];
+}
+function dsCompoundHtml(row){
+  const bases=dsBaseActives(row.active);
+  const D=window.ODS_DOSE||{};
+  const items=bases.map(b=>{ const k=DS_SUPP_ALIAS[b]||DS_SUPP_ALIAS[b.replace(/\s+/g,' ')]||b; return {b:b, s:(k&&D[k])?D[k]:null}; });
+  const suppN=items.filter(x=>x.s).length;
+  const head=`<div class="ds-dose-big" style="font-size:17px;">منتج مركّب</div>
+    <div class="ds-hint" style="margin-top:6px;">منتج مركّب — الجرعات دي لكل مكوّن على حدة، مش جرعة المنتج.</div>`;
+  if(suppN>=2){
+    const lines=items.map(x=>{
+      if(!x.s) return `<div class="dg-kv"><span dir="ltr">${esc(x.b)}</span><b>مش في المرجع</b></div>`;
+      const rec=dsAgePick(x.s.rec);
+      return `<div class="dg-kv"><span dir="ltr">${esc(x.s.name||x.b)}</span><b>${rec? esc(rec[1]) : 'حدد السن'}</b></div>`;
+    }).join('');
+    const links=items.filter(x=>x.s).map(x=>`<a href="${esc(x.s.url)}" target="_blank" rel="noopener">${esc(x.s.name||x.b)}</a>`).join(' · ');
+    return head + `<div style="margin-top:8px;">${lines}</div>
+      <div class="ds-hint">الجرعات دي يومية موصى بها للشخص السليم حسب السن (RDA/AI) من NIH Office of Dietary Supplements — مش جرعة علاجية ومش جرعة المنتج.</div>
+      <button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
+      <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
+        <div class="ds-src">المصدر: NIH Office of Dietary Supplements · ${links}</div>
+        <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>
+      </div>`;
+  }
+  return head + `<div class="ds-ref">منتج مركّب — راجع النشرة.</div>
+    <div class="ds-hint">المراجع اللي عندنا بتدي جرعة لكل مادة لوحدها؛ ممنوع نجمّع جرعات مكوّنات منتج مركّب أو نحسبها من دواء مشابه.</div>`;
+}
 function dsResultHtml(row, who){
+  if(dsBaseActives(row.active).length>1) return dsCompoundHtml(row);
   if(DS.mode==='adult'){
     const ad=dsAdultFor(row.active);
     if(!ad) return `<div class="empty-state">مفيش جرعة للكبار في المصادر للمادة: ${esc(row.active||'')}</div>
