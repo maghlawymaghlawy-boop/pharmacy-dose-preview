@@ -3,7 +3,7 @@
 window.DS_CHILD_QA={
   ibuprofen:{capPerKgDay:40, minAgeMonths:3, warn:'المرجع: من 3 شهور وفوق — أقصى جرعة يومية 40 مجم/كجم.'},
   ofloxacin:{capPerDay:800},
-  cefalexin:{capPerKgPerDose:12.5},
+  cefalexin:{capPerKgPerDose:12.5, warn:'الجرعة القياسية 6.25–12.5 مجم/كجم/جرعة كل 6 ساعات. العدوى الشديدة ممكن توصل 25 مجم/كجم/جرعة — راجع النشرة.'},
   ceftazidime:{capPerDay:6000},
   amikacin:{capPerDose:1000, capPerDay:1000},
   azithromycin:{capPerDose:1000, capPerDay:1000},

@@ -1944,13 +1944,15 @@ function dsSegment(text, ageMonths){
   }
   if(!found.length) return t;
   const segs = found.map((f,i)=>({label:f.label, text:t.slice(f.pos, i+1<found.length? found[i+1].pos : t.length)}));
-  const pick = (label)=>{
+  const has=(lbl)=>segs.find(s=>s.label===lbl);
+  const pick = ()=>{
     if(ageMonths===null || ageMonths===undefined){
-      return segs.find(s=>/infant or child|child|children/.test(s.label)) || segs[0];
+      return has('infant or child') || has('child') || has('children') || segs[0];
     }
-    if(ageMonths < 1) return segs.find(s=>/neonate|newborn/.test(s.label)) || segs.find(s=>/infant|child/.test(s.label)) || segs[0];
-    if(ageMonths <= 144) return segs.find(s=>/infant or child|child|children|infant/.test(s.label)) || segs[0];
-    return segs.find(s=>/over 10 years|over 12 years|adolescent|adult/.test(s.label)) || segs[segs.length-1];
+    if(ageMonths < 1) return has('neonate') || has('newborn') || has('infant') || segs[0];
+    if(ageMonths < 12) return has('infant or child') || has('infant') || has('child') || segs[0];
+    if(ageMonths <= 144) return has('infant or child') || has('child') || has('children') || has('infant') || segs[0];
+    return has('over 12 years') || has('over 10 years') || has('adolescent') || has('adult') || segs[segs.length-1];
   };
   return pick().text;
 }
@@ -2053,7 +2055,8 @@ function dsParseDose(text, ageMonths){
     if(td){ const map={one:1,two:2,three:3,four:4,five:5}; const a=map[td[1]]||parseInt(td[1],10); const b=td[2]?(map[td[2]]||parseInt(td[2],10)):a; times=Math.max(a,b); }
   }
   const maxM = t.match(/maximum daily dose is (\d+(?:\.\d+)?)\s*mg\/kg/i);
-  const perDay = /mg\/kg\s*\/\s*(?:day|24\s*hours)/i.test(t) || /mg\/kg\/day/i.test(t) || /mg\/kg\s+per day/i.test(t) || (times===null && /mg\/kg\s+(?:once\s+)?daily\b/i.test(t));
+  const tail = t.slice(m.index, m.index+80);
+  const perDay = /mg\/kg\s*\/\s*(?:day|24\s*hours)/i.test(tail) || /mg\/kg\/day/i.test(tail) || /mg\/kg\s+per day/i.test(tail) || /mg\/kg\s+daily\b/i.test(tail) || /mg\/kg\s+once\s+(?:a\s+)?day\b/i.test(tail);
   return {low, high, times, perDay, maxPerKgDay: maxM? parseFloat(maxM[1]) : null, seg:t};
 }
 let DS = {q:'', row:null, mode:'child', weight:'', age:'', ageUnit:'year', prod:null, srcOpen:false};
@@ -2139,6 +2142,8 @@ function dsLiquids(active){
     const _form=String(r[4]||'');
     if(!/شراب|معلق|نقط|قطرة|محلول/.test(_form)) continue;
     if(/قطرة|نقط/.test(_form) && /(عين|أذن|اذن|أنف|انف|ocular|otic|nasal)/i.test(_form)) continue;
+    if(/قطرة|نقط/.test(_form) && /(عين|أذن|اذن|أنف|انف|ophthal|otic|nasal|eye|ear)/i.test(String(r[0]||'')+' '+String(r[1]||''))) continue;
+    if(/(عين|أذن|اذن|أنف|انف|ophthalmic|otic|nasal|eye drop|ear drop)/i.test(String(r[0]||'')+' '+String(r[1]||''))) continue;
     if(/كريم|مرهم|جل|لوشن|شامبو|غسول|صابون|مرطب|لبوس|تحاميل|بخاخ|سبراي/.test(_form)) continue;
     if(/قطرة|نقط/.test(_form) && !/فموي|عن طريق الفم|oral/i.test(_form)) continue;
     let st=String(r[5]||'');
@@ -2617,6 +2622,10 @@ function dsResultHtml(row, who){
   }
   const ageM = DS.mode==='child' ? dsAgeMonths() : null;
   const cfgC = dsChildCfg(row.active)||{};
+  const formTxt=String(row.form||'');
+  const injectableF=/أمبول|امبول|فيال|حقن|وريد|عضل|infusion|injection|vial|ampoule/i.test(formTxt);
+  const nonOralF=/قطرة|نقط|لبوس|تحاميل|كريم|مرهم|جل|لوشن|بخاخ|سبراي/i.test(formTxt) && /(عين|أذن|اذن|أنف|انف|شرجي|مهبلي|ophthal|otic|nasal|rectal)/i.test(formTxt+String(row.en||'')+String(row.ar||''));
+  if((injectableF||nonOralF) && cfgC){ return dsTextOnly(who, 'جرعة الأطفال') + `<div class="ds-ref">الشكل الصيدلي (${esc(formTxt)}) مش فموي — الجرعة المعروضة في المرجع مش ليه. راجع النشرة.</div>`; }
   const ageGate=(()=>{
     const hasMin = cfgC.minAgeMonths!=null || cfgC.minAgeYears!=null;
     if(!hasMin) return null;
@@ -2642,7 +2651,7 @@ function dsResultHtml(row, who){
       const lowTxt=parsed.low===parsed.high? String(parsed.low) : parsed.low+'–'+parsed.high;
       let lo=Math.round(parsed.low*w.kg*10)/10, hi=Math.round(parsed.high*w.kg*10)/10;
       let dayLo=Math.round(parsed.low*w.kg*(times||1)*10)/10, dayHi=Math.round(parsed.high*w.kg*(times||1)*10)/10;
-      let perDoseCap = cfgC.capPerDose!=null? cfgC.capPerDose : (cfgC.capPerDay!=null? cfgC.capPerDay : null);
+      let perDoseCap = cfgC.capPerDose!=null? cfgC.capPerDose : (cfgC.capPerDay!=null? (times&&times>1? Math.round(cfgC.capPerDay/times*10)/10 : cfgC.capPerDay) : null);
       let perDayCap  = cfgC.capPerDay!=null? cfgC.capPerDay : (cfgC.capPerDose!=null? cfgC.capPerDose*(times||1) : null);
       if(cfgC.capPerKgDay!=null){ const kc=cfgC.capPerKgDay*w.kg; perDayCap = perDayCap!=null? Math.min(perDayCap,kc) : kc; }
       if(cfgC.capPerKgPerDose!=null){ const kd=cfgC.capPerKgPerDose*w.kg; perDoseCap = perDoseCap!=null? Math.min(perDoseCap,kd) : kd; }
