@@ -1963,7 +1963,7 @@ function dsParseDose(text, ageMonths){
   const maxM = t.match(/maximum daily dose is (\d+(?:\.\d+)?)\s*mg\/kg/i);
   return {low, high, times, maxPerKgDay: maxM? parseFloat(maxM[1]) : null, seg:t};
 }
-let DS = {q:'', row:null, mode:'child', weight:'', age:'', ageUnit:'year', prod:null};
+let DS = {q:'', row:null, mode:'child', weight:'', age:'', ageUnit:'year', prod:null, srcOpen:false};
 function dsNorm(t){ return String(t||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\w\u0600-\u06ff]+/g,' ').trim(); }
 function dsApls(ageYears){ return Math.round(2*(ageYears+4)*10)/10; }
 function dsAgeMonths(){
@@ -2112,7 +2112,7 @@ function dsRenderList(){
 function dsUpdate(){
   const box=document.getElementById('dsResult'); if(!box||!DS.row) return;
   box.innerHTML=dsResultHtml(DS.row, dsWhoFor(DS.row.active));
-  dsWireProd();
+  dsWireProd(); dsWireSrc();
 }
 function dsResultHtml(row, who){
   if(!who){
@@ -2143,11 +2143,14 @@ function dsResultHtml(row, who){
     }
   }
   return `${body}
+    <button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
+    <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
     <div class="ds-src">${who.src==='openFDA'
       ? `الجرعة منقولة من ملصق الدواء على DailyMed/openFDA · <a href="${esc(who.link||'')}" target="_blank" rel="noopener">افتح الملصق</a>`
       : `الجرعة منقولة من WHO Model Formulary for Children 2010 — صفحة ${who.page} · <a href="${WHO_PDF}" target="_blank" rel="noopener">افتح المرجع (PDF)</a>`}</div>
     <div class="ds-quote">${esc(who.dose)}</div>
-    <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>`;
+    <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>
+    </div>`;
 }
 function dsProductsHtml(row, mg){
   const isLiquid = /شراب|معلق|نقط|قطرة|محلول/.test(String(row.form||''));
@@ -2166,6 +2169,16 @@ function dsProductsHtml(row, mg){
     </select>
     ${sel? `<div class="ds-ml">${dsVolume(mg, sel.st)} مل لكل جرعة <span>(التركيز ${esc(sel.st)})</span></div>`:''}
   </div>`;
+}
+function dsWireSrc(){
+  const btn=document.getElementById('dsSrcBtn');
+  if(!btn) return;
+  btn.onclick=()=>{
+    DS.srcOpen=!DS.srcOpen;
+    const blk=document.getElementById('dsSrcBlock');
+    if(blk) blk.style.display = DS.srcOpen? '' : 'none';
+    btn.textContent = (DS.srcOpen?'▾':'▸') + ' المرجع والنص الأصلي';
+  };
 }
 function dsWireProd(){
   const sel=document.getElementById('dsProd');
@@ -2886,6 +2899,9 @@ function mountDrugsTab(root){
   .ds-prod select{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:9px;font-size:13px;}
   .ds-ml{margin-top:8px;font-size:18px;font-weight:900;color:var(--primary);}
   .ds-ml span{font-size:11.5px;font-weight:600;color:var(--muted);}
+  .ds-srcbtn{display:block;width:100%;text-align:right;background:none;border:0;border-top:1px dashed var(--border);margin-top:10px;padding:8px 0 2px;font-size:11.5px;font-weight:700;color:var(--muted);cursor:pointer;}
+  .ds-srcblock .ds-src,.ds-srcblock .ds-quote{font-size:12.5px;line-height:1.55;}
+  .ds-srcblock .ds-quote{max-height:190px;overflow:auto;}
   .ds-ref{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.45;}
 
   .dg-open-hint{margin-top:8px;padding-top:7px;border-top:1px dashed var(--border);font-size:11.5px;font-weight:800;color:var(--primary);text-align:left;}
