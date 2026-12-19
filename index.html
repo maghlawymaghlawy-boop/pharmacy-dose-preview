@@ -1970,6 +1970,17 @@ const DS_SUPP_ALIAS={'vitamin b12':'vitamin b12','b12':'vitamin b12','cyanocobal
  'vitamin b7':'biotin','b7':'biotin',
  'choline':'choline','manganese':'manganese','chromium':'chromium','molybdenum':'molybdenum',
  'potassium':'potassium','phosphorus':'phosphorus','phosphate':'phosphorus','fluoride':'fluoride'};
+function dsIngredientList(active){
+  const out=[];
+  for(const part of String(active||'').toLowerCase().split(/[+/]/)){
+    const seg=part.split('(')[0].trim();
+    if(!seg) continue;
+    const w=seg.replace(/[^a-z0-9\- ]/g,' ').split(/\s+/).filter(x=>x && !DS_SALT.has(x));
+    const nm=w.length? w.join(' ') : seg.split(/\s+/)[0];
+    if(nm && !out.includes(nm)) out.push(nm);
+  }
+  return out;
+}
 function dsAdultFor(active){
   const D=window.WHO_ADULT||{};
   const F=window.FDA_DOSE||{};
@@ -2288,7 +2299,7 @@ function dsCompAmountsHtml(row, items){
     <button type="button" class="btn secondary small" id="dsAmtEdit" style="margin-top:6px;">تعديل التركيزات</button>`;
 }
 function dsCompoundHtml(row){
-  const bases=dsBaseActives(row.active);
+  const bases=dsIngredientList(row.active);
   const D=window.ODS_DOSE||{};
   const items=bases.map(b=>{ const k=DS_SUPP_ALIAS[b]||DS_SUPP_ALIAS[b.replace(/\s+/g,' ')]||b; return {b:b, s:(k&&D[k])?D[k]:null}; });
   const suppN=items.filter(x=>x.s).length;
@@ -2343,7 +2354,7 @@ function dsWireAmt(){
   };
 }
 function dsResultHtml(row, who){
-  if(dsBaseActives(row.active).length>1) return dsCompoundHtml(row);
+  if(dsIngredientList(row.active).length>1) return dsCompoundHtml(row);
   if(DS.mode==='adult'){
     const ad=dsAdultFor(row.active);
     if(!ad) return `<div class="empty-state">مفيش جرعة للكبار في المصادر للمادة: ${esc(row.active||'')}</div>
