@@ -2625,7 +2625,6 @@ function dsResultHtml(row, who){
   const formTxt=String(row.form||'');
   const injectableF=/أمبول|امبول|فيال|حقن|وريد|عضل|infusion|injection|vial|ampoule/i.test(formTxt);
   const nonOralF=/قطرة|نقط|لبوس|تحاميل|كريم|مرهم|جل|لوشن|بخاخ|سبراي/i.test(formTxt) && /(عين|أذن|اذن|أنف|انف|شرجي|مهبلي|ophthal|otic|nasal|rectal)/i.test(formTxt+String(row.en||'')+String(row.ar||''));
-  if((injectableF||nonOralF) && cfgC){ return dsTextOnly(who, 'جرعة الأطفال') + `<div class="ds-ref">الشكل الصيدلي (${esc(formTxt)}) مش فموي — الجرعة المعروضة في المرجع مش ليه. راجع النشرة.</div>`; }
   const ageGate=(()=>{
     const hasMin = cfgC.minAgeMonths!=null || cfgC.minAgeYears!=null;
     if(!hasMin) return null;
@@ -2636,6 +2635,11 @@ function dsResultHtml(row, who){
     return null;
   })();
   const segTxt = ageGate? null : dsSegment(who.dose, ageM);
+  if(cfgC){
+    const segHasParenteral=/\bIV\b|\bIM\b|intravenous|intramuscular|infusion|injection/i.test(segTxt||'');
+    if(nonOralF) return dsTextOnly(who, 'جرعة الأطفال') + `<div class="ds-ref">الشكل الصيدلي (${esc(formTxt)}) مش فموي — جرعة المرجع دي مش ليه. راجع النشرة.</div>`;
+    if(injectableF && !segHasParenteral) return dsTextOnly(who, 'جرعة الأطفال') + `<div class="ds-ref">الشكل ده حقن، وجرعة المرجع فموية — مفيش حساب آلي. راجع النشرة.</div>`;
+  }
   const parsed = ageGate? null : (dsDoseAmbiguous(segTxt) ? null : dsParseDose(segTxt, ageM));
   let body='';
   if(ageGate){ body=ageGate; }
