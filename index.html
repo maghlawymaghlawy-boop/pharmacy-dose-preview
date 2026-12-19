@@ -1985,16 +1985,34 @@ function dsWeight(){
 function dsSearch(q){
   if(typeof DG_ROWS==='undefined' || !DG_ROWS.length) return [];
   const n=dsNorm(q); if(!n) return [];
-  const out=[]; const seen=new Set();
-  for(let i=0;i<DG_ROWS.length && out.length<40;i++){
+  const qw=n.split(' ').filter(Boolean);
+  const out=[];
+  for(let i=0;i<DG_ROWS.length;i++){
     const r=DG_ROWS[i];
     const en=dsNorm(r[0]), ar=dsNorm(r[1]), ac=dsNorm(r[3]);
-    if(!(en.includes(n)||ar.includes(n)||ac.includes(n))) continue;
-    const key=dsNorm(r[0])+'|'+dsNorm(r[3]);
-    if(seen.has(key)) continue; seen.add(key);
-    out.push({i, en:r[0], ar:r[1], active:r[3], form:r[4], st:r[5]});
+    const nameAll=(en+' '+ar).trim();
+    const nameWords=nameAll.split(' ').filter(Boolean);
+    const actWords=ac.split(' ').filter(Boolean);
+    let score=-1;
+    if(nameAll.startsWith(n)) score=0;
+    else if(nameWords.includes(n) || (' '+nameAll+' ').includes(' '+n+' ')) score=1;
+    else if(qw.every(w=>nameWords.some(x=>x.startsWith(w)))) score=2;
+    else if(qw.every(w=>actWords.some(x=>x.startsWith(w)))) score=4;
+    if(score<0) continue;
+    out.push({i, en:r[0], ar:r[1], active:r[3], form:r[4], st:r[5], score});
   }
-  return out;
+  out.sort((a,b)=> a.score-b.score || String(a.en).length-String(b.en).length || String(a.en).localeCompare(String(b.en)));
+  // لو فيه نتايج بالاسم، منخلطش نتايج المادة الفعالة
+  const byName = out.filter(x=>x.score<=2);
+  const list = byName.length ? byName : out;
+  const seen=new Set(); const final=[];
+  for(const x of list){
+    const k=dsNorm(x.en)+'|'+dsNorm(x.active);
+    if(seen.has(k)) continue;
+    seen.add(k); final.push(x);
+    if(final.length>=40) break;
+  }
+  return final;
 }
 function dsLoadData(){
   if(typeof DG_ROWS!=='undefined' && DG_ROWS.length) return;
