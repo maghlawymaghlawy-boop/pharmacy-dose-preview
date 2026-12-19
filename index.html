@@ -2628,7 +2628,7 @@ function dsResultHtml(row, who){
     if(!dsVerifiedAdult(row)) return dsTextOnly(ad, 'جرعة الكبار');
     const seg=ad.src==='openFDA' ? null : String(ad.dose).match(/(ADULT[^;]*?(?:;|$))/i);
     return `<div class="ds-dose-big" style="font-size:17px;">جرعة الكبار</div>
-      ${ad.ind? `<div class="dg-kv"><span>الاستطباب</span><b style="font-weight:600;font-size:12px;">${esc(ad.ind)}</b></div>`:''}
+      ${ad.ind? `<div class="dg-kv"><span>الاستطباب</span><b dir="ltr" style="font-weight:600;font-size:12px;text-align:left;unicode-bidi:isolate;">${esc(ad.ind)}</b></div>`:''}
       ${ad.max? `<div class="dg-kv"><span>أقصى جرعة في الملصق</span><b dir="ltr" style="unicode-bidi:isolate;">${esc(ad.max)}</b></div>`:''}
       <div class="ds-quote" style="margin-top:6px;">${esc(seg? seg[1] : String(ad.dose).replace(/^\(?\s*\d+(\.\d+)*\s*(,\s*\d+(\.\d+)*\s*)*\)?\s*/,'').replace(/^\d+\.\d+\s+/,'').replace(/^[•·]\s*/,'').slice(0,320))}</div>
       <button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
