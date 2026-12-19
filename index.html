@@ -2146,6 +2146,8 @@ function dsResultHtml(row, who){
     <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>`;
 }
 function dsProductsHtml(row, mg){
+  const isLiquid = /شراب|معلق|نقط|قطرة|محلول/.test(String(row.form||''));
+  if(!isLiquid) return `<div class="ds-hint" style="margin-top:8px;">الصنف ده مش سائل (${esc(row.form||'شكل غير محدد')}) — الجرعة بالمجم فوق.</div>`;
   const prods=dsLiquids(row.active);
   if(!prods.length) return `<div class="ds-hint" style="margin-top:8px;">التركيز مش مسجل للصنف ده — مفيش أي شراب/معلق بالتركيز في الكاتالوج لنفس المادة.</div>`;
   const selfIn = prods.some(p=>p.i===row.i);
