@@ -2398,11 +2398,22 @@ function dsComboHtml(row){
           </div>`;
       }
     }
+    const alt = L.altMgPerKgPerDay? (()=>{
+      const at=L.altTimes||3;
+      const alo=L.altMgPerKgPerDay[0]*w.kg, ahi=L.altMgPerKgPerDay[1]*w.kg;
+      const aloD=alo/at, ahiD=ahi/at;
+      let mlTxt='';
+      if(comp && comp.liquid){ const perMl=comp.base/5; const m1=Math.round((aloD/perMl)*10)/10, m2=Math.round((ahiD/perMl)*10)/10; mlTxt=` = ${m1}–${m2} مل كل جرعة`; }
+      return `<div class="ds-hint" style="margin-top:6px;">بديل من نفس الملصق (كل 8 ساعات): ${L.altMgPerKgPerDay[0]}–${L.altMgPerKgPerDay[1]} مجم/كجم/يوم × ${w.kg} كجم = ${Math.round(alo)}–${Math.round(ahi)} مجم/يوم ÷ ${at} جرعات = ${Math.round(aloD)}–${Math.round(ahiD)} مجم كل 8 ساعات${mlTxt}.</div>`;
+    })() : '';
+    const perDayMl = (comp && comp.liquid)? (()=>{ const perMl=comp.base/5; const m1=Math.round((lo/perMl)*10)/10, m2=Math.round((hi/perMl)*10)/10; return ` = ${m1}–${m2} مل في اليوم`; })() : '';
     return `<div class="ds-dose-big" style="font-size:17px;">جرعة الأطفال — ${esc(combo.baseAr)}</div>
-      <div class="ds-dose-big">${Math.round(loD)}–${Math.round(hiD)} مجم <span>للجرعة</span></div>
       <div class="dg-kv"><span>الوزن المستخدم</span><b>${w.kg} كجم ${w.est?'<span class="dg-diff">تقديري من السن</span>':''}</b></div>
-      <div class="dg-kv"><span>عدد المرات</span><b>${t} مرة يوميًا</b></div>
-      <div class="ds-hint">${esc(L.mgPerKgPerDay[0]===L.mgPerKgPerDay[1]? L.mgPerKgPerDay[0]+' مجم/كجم/يوم':L.mgPerKgPerDay[0]+'–'+L.mgPerKgPerDay[1]+' مجم/كجم/يوم')} من ${esc(combo.baseAr)} — <b>من ملصق الصنف</b> (الأولوية على المرجع العام).</div>
+      <div class="ds-hint" style="margin-top:8px;font-size:13px;"><b>1)</b> الأساس بالوزن: ${esc(L.mgPerKgPerDay[0]===L.mgPerKgPerDay[1]? String(L.mgPerKgPerDay[0]) : L.mgPerKgPerDay[0]+'–'+L.mgPerKgPerDay[1])} مجم/كجم/يوم × ${w.kg} كجم = <b>${Math.round(lo)}–${Math.round(hi)} مجم/يوم</b>${perDayMl}</div>
+      <div class="ds-hint" style="font-size:13px;"><b>2)</b> التقسيم: ÷ ${t} جرعات = <b>${Math.round(loD)}–${Math.round(hiD)} مجم كل ${t===2?'12':'8'} ساعة</b></div>
+      <div class="ds-hint" style="font-size:13px;"><b>3)</b> بالميللي: <b>${(function(){ if(!(comp&&comp.liquid)) return '—'; const perMl=comp.base/5; const m1=Math.round((loD/perMl)*10)/10, m2=Math.round((hiD/perMl)*10)/10; return m1===m2? m1+' مل كل جرعة' : m1+'–'+m2+' مل كل جرعة'; })()}</b> (تركيز ${comp&&comp.liquid? comp.base+' مجم في 5 مل':'غير معروف'})</div>
+      <div class="ds-hint" style="margin-top:6px;">المصدر: <b>ملصق الصنف</b> — الأولوية على المرجع العام.</div>
+      ${alt}
       ${volHtml}
       ${note}
       <div class="dg-kv" style="margin-top:8px;"><span>جرعة المرجع العام (بالسن)</span><b style="font-weight:600;font-size:11.5px;">${esc(combo.child.dose.slice(0,80))}…</b></div>
