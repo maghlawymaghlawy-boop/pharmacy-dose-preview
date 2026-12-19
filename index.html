@@ -2177,7 +2177,7 @@ function dsRender(){
     inp.addEventListener('input', ()=>{ DS.q=inp.value; clearTimeout(window.__dsT); window.__dsT=setTimeout(dsRenderList,120); });
     inp.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); } });
   }
-  root.querySelectorAll('.ds-chip').forEach(b=> b.onclick=()=>{ const i=Number(b.dataset.i); const r=DG_ROWS[i]; DS.row={i, en:r[0], ar:r[1], active:r[3], form:r[4], st:r[5]}; DS.prod=null; dsRender(); dsAmtSyncDown(DS.row).then(ok=>{ if(ok) dsUpdate(); }); });
+  root.querySelectorAll('.ds-chip').forEach(b=> b.onclick=async ()=>{ const i=Number(b.dataset.i); const r=DG_ROWS[i]; DS.row={i, en:r[0], ar:r[1], active:r[3], form:r[4], st:r[5]}; DS.prod=null; dsRender(); try{ await dsAmtSyncDown(DS.row); }catch(e){} dsUpdate(); });
   root.querySelectorAll('.ds-seg button').forEach(b=> b.onclick=()=>{ DS.mode=b.dataset.mode; dsRender(); });
   const w=root.querySelector('#dsWeight'); if(w) w.oninput=()=>{ DS.weight=w.value; dsUpdate(); };
   const a=root.querySelector('#dsAge'); if(a) a.oninput=()=>{ DS.age=a.value; dsUpdate(); };
