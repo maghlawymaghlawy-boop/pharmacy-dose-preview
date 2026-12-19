@@ -398,6 +398,7 @@
 <script src="who-dose.js?v=1"></script>
 <script src="ods-dose.js?v=2"></script>
 <script src="who-adult.js?v=2"></script>
+<script src="child-qa.js?v=1"></script>
 <script src="fda-dose.js?v=2"></script>
 <script src="combo-dose.js?v=1"></script>
 <script>
@@ -1906,7 +1907,7 @@ const DS_SYN = {acetaminophen:'paracetamol', albuterol:'salbutamol', acyclovir:'
   phytonadione:'phytomenadione', 'vitamin k1':'phytomenadione', cotrimoxazole:'sulfamethoxazole + trimethoprim',
   'co-trimoxazole':'sulfamethoxazole + trimethoprim', zinc:'zinc sulfate', cholecalciferol:'colecalciferol',
   'vitamin d3':'colecalciferol', 'vitamin a':'retinol', 'vitamin c':'ascorbic acid', 'vitamin b6':'pyridoxine',
-  'vitamin b1':'thiamin','b1':'thiamin','thiamine':'thiamin','thiamin':'thiamin', 'vitamin b2':'riboflavin','b2':'riboflavin','riboflavin':'riboflavin', 'vitamin b3':'niacin','b3':'niacin', 'vitamin b5':'pantothenic acid','b5':'pantothenic acid','pantothenic':'pantothenic acid', 'vitamin b7':'biotin','b7':'biotin', 'vitamin k':'vitamin k','vitamin k1':'vitamin k','vitamin k2':'vitamin k','phylloquinone':'vitamin k','phytonadione':'vitamin k', 'choline':'choline','manganese':'manganese','chromium':'chromium','molybdenum':'molybdenum', 'potassium':'potassium','phosphorus':'phosphorus','phosphate':'phosphorus','fluoride':'fluoride', chlorpheniramine:'chlorphenamine', chlorphenamine:'chlorphenamine'};
+  'vitamin b1':'thiamin','b1':'thiamin','thiamine':'thiamin','thiamin':'thiamin', 'vitamin b2':'riboflavin','b2':'riboflavin','riboflavin':'riboflavin', 'vitamin b3':'niacin','b3':'niacin', 'vitamin b5':'pantothenic acid','b5':'pantothenic acid','pantothenic':'pantothenic acid', 'vitamin b7':'biotin','b7':'biotin', 'vitamin k':'vitamin k','vitamin k1':'vitamin k','vitamin k2':'vitamin k','phylloquinone':'vitamin k','phytonadione':'vitamin k', 'choline':'choline','manganese':'manganese','chromium':'chromium','molybdenum':'molybdenum', 'potassium':'potassium','phosphorus':'phosphorus','phosphate':'phosphorus','fluoride':'fluoride', chlorpheniramine:'chlorphenamine', chlorphenamine:'chlorphenamine', phenobarbitone:'phenobarbital', phenobarbitol:'phenobarbital', 'phenobarbitone sodium':'phenobarbital', frusemide:'furosemide', frusemide:'furosemide', lignocaine:'lidocaine', pethidine:'meperidine', rifampicin:'rifampicin', salbutamol:'salbutamol', beclomethasone:'beclometasone', oestradiol:'estradiol', amoxycillin:'amoxicillin', ampicilline:'ampicillin', erythromycine:'erythromycin'};
 function dsBaseActives(a){
   const out=[];
   for(const part of String(a||'').toLowerCase().split(/[+\/]/)){
@@ -2003,6 +2004,7 @@ function dsBandHtml(row, fdc){
   const w=dsWeight();
   const ageY = DS.ageUnit==='month' ? (parseFloat(DS.age)||0)/12 : (parseFloat(DS.age)||0);
   const head=`<div class="ds-dose-big" style="font-size:17px;">جرعة الأطفال حسب الوزن</div>`;
+  if(fdc.minAgeYears && !(ageY>0)) return head+`<div class="ds-hint">الملصق بيحدد الجرعة من سن ${fdc.minAgeYears} سنة وفوق — اكتب السن الأول.</div>`;
   if(ageY>0 && ageY<fdc.minAgeYears) return head+`<div class="empty-state">الملصق بيقول إن الجرعة مش معتمدة تحت ${fdc.minAgeYears} سنة للمادة دي.</div>`;
   const src=`<button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
     <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
@@ -2047,7 +2049,8 @@ function dsParseDose(text, ageMonths){
     if(td){ const map={one:1,two:2,three:3,four:4,five:5}; const a=map[td[1]]||parseInt(td[1],10); const b=td[2]?(map[td[2]]||parseInt(td[2],10)):a; times=Math.max(a,b); }
   }
   const maxM = t.match(/maximum daily dose is (\d+(?:\.\d+)?)\s*mg\/kg/i);
-  return {low, high, times, maxPerKgDay: maxM? parseFloat(maxM[1]) : null, seg:t};
+  const perDay = /mg\/kg\s*\/\s*(?:day|24\s*hours)/i.test(t) || /mg\/kg\/day/i.test(t) || /mg\/kg\s+(?:once\s+)?(?:daily|per day|a day)/i.test(t) || (times===null && /mg\/kg[^.]{0,30}(?:daily|per day|once a day)/i.test(t));
+  return {low, high, times, perDay, maxPerKgDay: maxM? parseFloat(maxM[1]) : null, seg:t};
 }
 let DS = {q:'', row:null, mode:'child', weight:'', age:'', ageUnit:'year', prod:null, srcOpen:false};
 function dsNorm(t){ return String(t||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\w\u0600-\u06ff]+/g,' ').trim(); }
@@ -2129,7 +2132,11 @@ function dsLiquids(active){
     const r=DG_ROWS[i];
     const rb=dsBaseActives(r[3]);
     if(!rb.length || !bases.some(b=>rb.includes(b))) continue;
-    if(!/شراب|معلق|نقط|قطرة|محلول/.test(String(r[4]||''))) continue;
+    const _form=String(r[4]||'');
+    if(!/شراب|معلق|نقط|قطرة|محلول/.test(_form)) continue;
+    if(/قطرة|نقط/.test(_form) && /(عين|أذن|اذن|أنف|انف|ocular|otic|nasal)/i.test(_form)) continue;
+    if(/كريم|مرهم|جل|لوشن|شامبو|غسول|صابون|مرطب|لبوس|تحاميل|بخاخ|سبراي/.test(_form)) continue;
+    if(/قطرة|نقط/.test(_form) && !/فموي|عن طريق الفم|oral/i.test(_form)) continue;
     let st=String(r[5]||'');
     if(!/mg/i.test(st)||!/ml/i.test(st)){
       const m2=String(r[0]||'').match(/(\d+(?:\.\d+)?)\s*mg\s*(?:\/\s*\d+(?:\.\d+)?\s*ml|\/\s*ml)/i);
@@ -2379,7 +2386,7 @@ function dsComboHtml(row){
       <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>
     </div>`;
   // 1) جرعة الوزن من ملصق الصنف (الأولوية الأولى)
-  if(combo.childLabel && ageY!==null && ageY>=0.25){
+  if(combo.childLabel && (ageY===null || ageY>=0.25) && w.kg>=4){
     const L=combo.childLabel;
     const lo=L.mgPerKgPerDay[0]*w.kg, hi=L.mgPerKgPerDay[1]*w.kg;
     const t=L.times||2;
@@ -2420,6 +2427,7 @@ function dsComboHtml(row){
       <div class="ds-hint" style="font-size:13px;"><b>2)</b> التقسيم: ÷ ${t} جرعات = <b>${Math.round(loD)}–${Math.round(hiD)} مجم كل ${t===2?'12':'8'} ساعة</b></div>
       <div class="ds-hint" style="font-size:13px;"><b>3)</b> بالميللي: <b>${(function(){ if(!(comp&&comp.liquid)) return '—'; const perMl=comp.base/5; const m1=Math.round((loD/perMl)*10)/10, m2=Math.round((hiD/perMl)*10)/10; return m1===m2? m1+' مل كل جرعة' : m1+'–'+m2+' مل كل جرعة'; })()}</b> (تركيز ${comp&&comp.liquid? comp.base+' مجم في 5 مل':'غير معروف'})</div>
       <div class="ds-hint" style="margin-top:6px;">المصدر: <b>ملصق الصنف</b> — الأولوية على المرجع العام.</div>
+      ${ageY===null? `<div class="ds-hint" style="color:#B8443A;">السن مش مدخل — حسبنا بجرعة الوزن من الملصق (تنطبق من 3 شهور وأكثر). لو المولود أقل من 3 شهور راجع المرجع العام.</div>`:''}
       ${alt}
       ${volHtml}
       ${note}
@@ -2432,7 +2440,7 @@ function dsComboHtml(row){
   if(combo.base==='amoxicillin'){
     if(ageY!==null && ageY<1){ mgPerDose=w.kg*20/3; times=3; basis='20 مجم/كجم/يوم ÷ 3 جرعات (تحت سنة)'; }
     else if(ageY!==null && ageY<6){ mgPerDose=125; times=3; basis='125 مجم كل 8 ساعات (1–6 سنين)'; }
-    else { mgPerDose=250; times=3; basis='250 مجم كل 8 ساعات (6–12 سنة وأكثر)'; }
+    else if(ageY!==null){ mgPerDose=250; times=3; basis='250 مجم كل 8 ساعات (6–12 سنة وأكثر)'; }
   } else if(combo.base==='trimethoprim'){
     mgPerDose=w.kg*4; times=2; basis='4 مجم/كجم/جرعة مرتين يوميًا (أقصى 160 مجم)';
     if(mgPerDose>160) mgPerDose=160;
@@ -2535,15 +2543,26 @@ function dsWireAmt(){
   };
 }
 function dsDoseAmbiguous(dose){
-  const txt=String(dose||'');
+  const txt=String(dose||'').replace(/(?:maximum|max\.?|usual maximum|up to a maximum)[^.;]{0,90}/gi,' ');
   const re=/(\d+(?:\.\d+)?)(?:\s*[–-]\s*(\d+(?:\.\d+)?))?\s*(mg|microgram|mcg|micrograms)\s*\/\s*kg/gi;
   const vals=new Set(); let m;
   while((m=re.exec(txt))){ vals.add(m[1]+'-'+(m[2]||'')); }
   return vals.size>1;
 }
-const DS_VERIFIED_CHILD = new Set(['azithromycin','ciprofloxacin','doxycycline','metronidazole','prednisolone','ranitidine','furosemide','spironolactone','allopurinol','carbamazepine','phenobarbital','ampicillin','solifenacin']);
+const DS_VERIFIED_CHILD = new Set(Object.keys(window.DS_CHILD_QA||{}));
+function dsChildCfg(active){
+  const C=window.DS_CHILD_QA||{};
+  for(const b of dsIngredientList(active)){ const k=DS_SYN[b]||b; if(C[k]) return C[k]; if(C[b]) return C[b]; }
+  return null;
+}
 const DS_VERIFIED_ADULT = new Set(['metformin','chlorphenamine','amlodipine','paracetamol','solifenacin','rosuvastatin','atorvastatin','pregabalin','empagliflozin'].concat(Object.keys(window.FDA_DOSE||{})));
-function dsVerifiedChild(row){ return dsIngredientList(row.active).some(b=>DS_VERIFIED_CHILD.has(b)); }
+function dsVerifiedChild(row){
+  if(!dsChildCfg(row.active)) return false;
+  const who=dsWhoFor(row.active);
+  if(!who) return false;
+  if(who.src==='openFDA' && !who.setid) return false;   // بلا setid/لينك = مش متحقق
+  return true;
+}
 function dsVerifiedAdult(row){ return dsIngredientList(row.active).some(b=>DS_VERIFIED_ADULT.has(b)); }
 function dsTextOnly(who, label){
   const src = who.src==='openFDA'
@@ -2593,24 +2612,45 @@ function dsResultHtml(row, who){
       <div class="ds-ref">مفيش أي رقم من برّه المرجع.</div>`;
   }
   const ageM = DS.mode==='child' ? dsAgeMonths() : null;
-  const parsed = dsDoseAmbiguous(who.dose) ? null : dsParseDose(who.dose, ageM);
+  const cfgC = dsChildCfg(row.active)||{};
+  const ageGate=(()=>{
+    const hasMin = cfgC.minAgeMonths!=null || cfgC.minAgeYears!=null;
+    if(!hasMin) return null;
+    if(ageM==null) return `<div class="ds-hint">المادة دي ليها شرط سني في المرجع — اكتب السن الأول.</div>`;
+    const minM = cfgC.minAgeMonths!=null? cfgC.minAgeMonths : cfgC.minAgeYears*12;
+    if(ageM<minM) return `<div class="empty-state">المرجع بيحدد المادة دي من سن ${minM>=12? (minM/12)+' سنة' : minM+' شهر'} وفوق — مفيش حساب آلي تحت السن ده.</div>
+      <div class="ds-ref">${esc(cfgC.warn||'راجع النشرة قبل أي استخدام.')}</div>`;
+    return null;
+  })();
+  const parsed = ageGate? null : (dsDoseAmbiguous(who.dose) ? null : dsParseDose(who.dose, ageM));
   let body='';
-  if(!parsed){
+  if(ageGate){ body=ageGate; }
+  else if(!parsed){
     body = `<div class="ds-hint">الجرعة في المرجع فيها أكتر من فئة سنية/وزنية أو مش بصيغة مجم/كجم واضحة — مفيش حساب آلي.</div>
       <div class="ds-ref">راجع النص المنقول تحت ونشرة الصنف قبل الحساب — مفيش رقم من غير مصدر واضح.</div>`;
   } else {
     const w=dsWeight();
     if(!w.kg){ body=`<div class="empty-state">${w.outOfRange? 'معادلة الوزن من السن للأعمار 1–10 سنة بس — اكتب الوزن' : 'اكتب الوزن أو السن'}</div>`; }
     else {
-      const lo=Math.round(parsed.low*w.kg*10)/10, hi=Math.round(parsed.high*w.kg*10)/10;
       const times=parsed.times;
+      const perDay=!!parsed.perDay;
       const lowTxt=parsed.low===parsed.high? String(parsed.low) : parsed.low+'–'+parsed.high;
-      const dayLo=Math.round(parsed.low*w.kg*(times||1)*10)/10, dayHi=Math.round(parsed.high*w.kg*(times||1)*10)/10;
-      body = `<div class="ds-dose-big">${lo===hi? lo+' مجم' : lo+' – '+hi+' مجم'} <span>للجرعة</span></div>
+      let lo=Math.round(parsed.low*w.kg*10)/10, hi=Math.round(parsed.high*w.kg*10)/10;
+      let dayLo=Math.round(parsed.low*w.kg*(times||1)*10)/10, dayHi=Math.round(parsed.high*w.kg*(times||1)*10)/10;
+      let perDoseCap = cfgC.capPerDose!=null? cfgC.capPerDose : (cfgC.capPerDay!=null? cfgC.capPerDay : null);
+      let perDayCap  = cfgC.capPerDay!=null? cfgC.capPerDay : (cfgC.capPerDose!=null? cfgC.capPerDose*(times||1) : null);
+      if(cfgC.capPerKgDay!=null){ const kc=cfgC.capPerKgDay*w.kg; perDayCap = perDayCap!=null? Math.min(perDayCap,kc) : kc; }
+      if(cfgC.capPerKgPerDose!=null){ const kd=cfgC.capPerKgPerDose*w.kg; perDoseCap = perDoseCap!=null? Math.min(perDoseCap,kd) : kd; }
+      let capHit=false;
+      if(perDoseCap!=null){ if(hi>perDoseCap){ hi=perDoseCap; capHit=true; } if(lo>perDoseCap){ lo=perDoseCap; capHit=true; } }
+      if(perDayCap!=null){ if(dayHi>perDayCap){ dayHi=Math.round(perDayCap*10)/10; capHit=true; } if(dayLo>perDayCap){ dayLo=Math.round(perDayCap*10)/10; capHit=true; } }
+      body = `<div class="ds-dose-big">${lo===hi? lo+' مجم' : lo+' – '+hi+' مجم'} <span>${perDay? 'في اليوم':'للجرعة'}</span></div>
         <div class="dg-kv"><span>الوزن المستخدم</span><b>${w.kg} كجم ${w.est?'<span class="dg-diff">تقديري من السن</span>':''}</b></div>
-        <div class="ds-hint" style="font-size:13px;"><b>1)</b> الأساس بالوزن: ${lowTxt} مجم/كجم/جرعة × ${w.kg} كجم = <b>${lo===hi? lo : lo+'–'+hi} مجم/جرعة</b>${times? ` = ${dayLo}–${dayHi} مجم/يوم`:''}</div>
-        ${times? `<div class="ds-hint" style="font-size:13px;"><b>2)</b> التقسيم: ${times} جرعات يوميًا = <b>${lo===hi? lo : lo+'–'+hi} مجم كل ${times===2?'12':(times===3?'8':Math.round(24/times))} ساعة</b></div>`:''}
-        ${parsed.maxPerKgDay? `<div class="dg-kv"><span>أقصى جرعة يومية</span><b>${Math.round(parsed.maxPerKgDay*w.kg*10)/10} مجم/يوم (${parsed.maxPerKgDay} مجم/كجم/يوم)</b></div>`:''}
+        <div class="ds-hint" style="font-size:13px;"><b>1)</b> الأساس بالوزن: ${lowTxt} مجم/كجم${perDay?'/يوم':'/جرعة'} × ${w.kg} كجم = <b>${lo===hi? lo : lo+'–'+hi} مجم${perDay?'/يوم':'/جرعة'}</b>${(!perDay&&times)? ` = ${dayLo}–${dayHi} مجم/يوم`:''}</div>
+        ${(!perDay&&times)? `<div class="ds-hint" style="font-size:13px;"><b>2)</b> التقسيم: ${times} جرعات يوميًا = <b>${lo===hi? lo : lo+'–'+hi} مجم كل ${times===2?'12':(times===3?'8':Math.round(24/times))} ساعة</b></div>`:''}
+        ${(perDoseCap!=null||perDayCap!=null)? `<div class="dg-kv"><span>السقف من المرجع</span><b dir="ltr" style="unicode-bidi:isolate;">${perDoseCap!=null? perDoseCap+' مجم/جرعة':''}${perDoseCap!=null&&perDayCap!=null? ' · ':''}${perDayCap!=null? Math.round(perDayCap*10)/10+' مجم/يوم':''}</b></div>`:''}
+        ${capHit? `<div class="ds-hint" style="color:#B8443A;">الجرعة المحسوبة كانت فوق السقف — اتعرض السقف من المرجع.</div>`:''}
+        ${cfgC.warn? `<div class="ds-hint" style="color:#B8443A;">${esc(cfgC.warn)}</div>`:''}
         ${dsProductsHtml(row, hi)}`;
     }
   }
