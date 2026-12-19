@@ -397,6 +397,7 @@
 
 <script src="who-dose.js?v=1"></script>
 <script src="ods-dose.js?v=1"></script>
+<script src="who-adult.js?v=1"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -1959,9 +1960,20 @@ const DS_SUPP_ALIAS={'vitamin b12':'vitamin b12','b12':'vitamin b12','cyanocobal
  'vitamin a':'vitamin a','retinol':'vitamin a',
  'calcium':'calcium','magnesium':'magnesium','zinc':'zinc','biotin':'biotin','niacin':'niacin',
  'selenium':'selenium','copper':'copper'};
+function dsAdultFor(active){
+  const D=window.WHO_ADULT||{};
+  for(const b of dsBaseActives(active)){
+    const k=DS_SYN[b]||b;
+    if(D[k]) return D[k];
+    if(D[b]) return D[b];
+  }
+  return null;
+}
 function dsSuppFor(active){
   const D=window.ODS_DOSE||{};
-  for(const b of dsBaseActives(active)){
+  const bases=dsBaseActives(active);
+  if(bases.length!==1) return null;   // المركبات مش مكمل واحد
+  for(const b of bases){
     const k=DS_SUPP_ALIAS[b]||DS_SUPP_ALIAS[b.replace(/\s+/g,' ')];
     if(k && D[k]) return D[k];
   }
@@ -2147,10 +2159,20 @@ function dsResultHtml(row, who){
   const parsed=dsParseDose(who.dose, ageM);
   let body='';
   if(DS.mode==='adult'){
-    const adult=/adult/i.test(who.dose);
-    body = adult
-      ? `<div class="ds-hint">المرجع فيه نص للبالغين — راجع النص المنقول تحت.</div>`
-      : `<div class="empty-state">المرجع ده للأطفال — مفيش جرعة للبالغين في المرجع.</div>`;
+    const ad=dsAdultFor(row.active);
+    if(!ad){
+      return `<div class="empty-state">مفيش جرعة للكبار في المصادر للمادة: ${esc(row.active||'')}</div>
+        <div class="ds-ref">ممنوع نعرض جرعة الأطفال على الكبار.</div>`;
+    }
+    const seg=String(ad.dose).match(/(ADULT[^;]*?(?:;|$))/i);
+    return `<div class="ds-dose-big" style="font-size:17px;">جرعة الكبار</div>
+      <div class="ds-quote" style="margin-top:6px;">${esc(seg? seg[1] : ad.dose.slice(0,300))}</div>
+      <button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
+      <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
+        <div class="ds-src">الجرعة منقولة من WHO Model Formulary 2008 — صفحة ${ad.page} · <a href="${(window.WHO_ADULT_SRC||{}).url||''}" target="_blank" rel="noopener">افتح المرجع (PDF)</a></div>
+        <div class="ds-quote">${esc(ad.dose)}</div>
+        <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>
+      </div>`;
   } else if(!parsed){
     body = `<div class="ds-hint">الجرعة في المرجع مكتوبة بالوزن/السن لكن مش بصيغة مجم/كجم — راجع النص المنقول تحت.</div>`;
   } else {
