@@ -2626,6 +2626,19 @@ function dsTextOnly(who, label){
     <div class="ds-ref">المادة دي لسه تحت المراجعة — مفيش حساب آلي. راجع النشرة.</div>
     <div class="ds-src" style="margin-top:6px;">${src}</div>`;
 }
+function dsFormAgeIssue(row, ageMonths){
+  if(ageMonths==null) return null;
+  const f=String(row.form||''), nm=String(row.en||'');
+  const liquid=/شراب|معلق|نقط|محلول|قطرة فموية/i.test(f);
+  const tablet=/أقراص|اقراص|قرص|كبسول|tab|cap/i.test(f+nm);
+  const supp=/لبوس|تحاميل/i.test(f);
+  const er=/(مديد|مغلف|retard|\bsr\b|\bxr\b|\ber\b|f\.c\.|sustained|extended)/i.test(f+' '+nm);
+  if(liquid) return null;
+  if(supp) return null;
+  if(tablet && ageMonths < 72) return er? 'الشكل ده أقراص مديدة الإفراج/مغلفة — مش مناسب للأطفال، استخدم شراب أو معلق (راجع النشرة).' : 'أقراص/كبسولات مش مناسبة تحت 6 سنين — استخدم شراب أو معلق من نفس المادة (راجع النشرة).';
+  if(er && ageMonths < 144) return 'الشكل مديد الإفراج/مغلف — مش مناسب للأطفال تحت 12 سنة (راجع النشرة).';
+  return null;
+}
 function dsNonOralForm(row){
   const f=String(row.form||''), n=String(row.en||'')+' '+String(row.ar||'');
   if(/فموي|oral|عن طريق الفم/i.test(f)) return null;
@@ -2688,6 +2701,12 @@ function dsResultHtml(row, who){
       <div class="ds-ref">مفيش أي رقم من برّه المرجع.</div>`;
   }
   const ageM = DS.mode==='child' ? dsAgeMonths() : null;
+  if(DS.mode==='child'){
+    const issue=dsFormAgeIssue(row, ageM);
+    if(issue) return `<div class="ds-dose-big" style="font-size:17px;">الجرعة</div>
+      <div class="empty-state">غير مناسب لهذا السن</div>
+      <div class="ds-ref">${esc(issue)}</div>`;
+  }
   const cfgC = dsChildCfg(row.active)||{};
   const formTxt=String(row.form||'');
   const injectableF=/أمبول|امبول|فيال|حقن|وريد|عضل|infusion|injection|vial|ampoule/i.test(formTxt);
