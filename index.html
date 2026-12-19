@@ -2304,7 +2304,7 @@ function dsCompoundHtml(row){
     const links=items.filter(x=>x.s).map(x=>`<a href="${esc(x.s.url)}" target="_blank" rel="noopener">${esc(x.s.name||x.b)}</a>`).join(' · ');
     return head + `<div style="margin-top:8px;">${lines}</div>
       <div class="ds-hint">الجرعات دي يومية موصى بها للشخص السليم حسب السن (RDA/AI) من NIH Office of Dietary Supplements — مش جرعة علاجية ومش جرعة المنتج.</div>
-      <div style="margin-top:10px;border-top:1px dashed var(--border);padding-top:8px;">${saved? amountsBlock : `<div class="ds-ref">التركيب مش مسجل — أدخل تركيزات المواد الفعالة.</div>`+amountsBlock}</div>
+      <div style="margin-top:10px;border-top:1px dashed var(--border);padding-top:8px;">${(items.some(x=>!x.s)||saved) ? (saved? amountsBlock : `<div class="ds-ref">التركيب مش مسجل — أدخل تركيزات المواد الفعالة.</div>`+amountsBlock) : ''}</div>
       <button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
       <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
         <div class="ds-src">المصدر: NIH Office of Dietary Supplements · ${links}</div>
