@@ -2634,7 +2634,11 @@ function dsResultHtml(row, who){
       <div class="ds-ref">${esc(cfgC.warn||'راجع النشرة قبل أي استخدام.')}</div>`;
     return null;
   })();
-  const segTxt = ageGate? null : dsSegment(who.dose, ageM);
+  let segTxt = ageGate? null : dsSegment(who.dose, ageM);
+  if(injectableF && segTxt){
+    const pm=String(who.dose).match(/((?:Slow\s+)?(?:Deep\s+)?(?:IV infusion|IV or IM|IM or IV|IV|IM)\s*:[\s\S]*)$/i);
+    if(pm) segTxt = dsSegment(pm[1], ageM) || pm[1];
+  }
   if(cfgC){
     const segHasParenteral=/\bIV\b|\bIM\b|intravenous|intramuscular|infusion|injection/i.test(String(who.dose||''));
     if(nonOralF) return dsTextOnly(who, 'جرعة الأطفال') + `<div class="ds-ref">الشكل الصيدلي (${esc(formTxt)}) مش فموي — جرعة المرجع دي مش ليه. راجع النشرة.</div>`;
