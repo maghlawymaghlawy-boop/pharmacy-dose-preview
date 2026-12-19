@@ -2162,9 +2162,9 @@ function dsCompoundHtml(row){
   const head=`<div class="ds-dose-big" style="font-size:15px;">منتج مركّب — الجرعات دي لكل مكوّن على حدة، مش جرعة المنتج.</div>`;
   if(suppN>=2){
     const lines=items.map(x=>{
-      if(!x.s) return `<div class="dg-kv"><span dir="ltr">${esc(x.b)}</span><b>مش في المرجع</b></div>`;
+      if(!x.s) return `<div class="dg-kv"><span dir="ltr">${esc(x.b)}</span><b style="color:#8a6d3b;">مش في المرجع</b></div>`;
       const rec=dsAgePick(x.s.rec);
-      return `<div class="dg-kv"><span dir="ltr">${esc(x.s.name||x.b)}</span><b>${rec? esc(rec[1]) : 'حدد السن'}</b></div>`;
+      return `<div class="dg-kv"><span dir="ltr">${esc(x.s.name||x.b)}</span><b dir="ltr" style="unicode-bidi:isolate;">${rec? esc(rec[1]) : 'حدد السن'}</b></div>`;
     }).join('');
     const links=items.filter(x=>x.s).map(x=>`<a href="${esc(x.s.url)}" target="_blank" rel="noopener">${esc(x.s.name||x.b)}</a>`).join(' · ');
     return head + `<div style="margin-top:8px;">${lines}</div>
