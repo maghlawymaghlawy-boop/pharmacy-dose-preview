@@ -396,6 +396,7 @@
 <div id="toast"></div>
 
 <script src="who-dose.js?v=1"></script>
+<script src="ods-dose.js?v=1"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -1948,6 +1949,24 @@ function dsSegment(text, ageMonths){
   };
   return pick().text;
 }
+const DS_SUPP_ALIAS={'vitamin b12':'vitamin b12','b12':'vitamin b12','cyanocobalamin':'vitamin b12',
+ 'vitamin e':'vitamin e','vit e':'vitamin e','tocopherol':'vitamin e',
+ 'folic acid':'folic acid','folate':'folic acid','vitamin b9':'folic acid',
+ 'iron':'iron','ferrous fumarate':'iron','ferrous sulfate':'iron','ferrous gluconate':'iron',
+ 'vitamin c':'vitamin c','vit c':'vitamin c','ascorbic acid':'vitamin c',
+ 'vitamin d':'vitamin d','vitamin d3':'vitamin d','cholecalciferol':'vitamin d','vit d':'vitamin d',
+ 'vitamin b6':'vitamin b6','b6':'vitamin b6','pyridoxine':'vitamin b6',
+ 'vitamin a':'vitamin a','retinol':'vitamin a',
+ 'calcium':'calcium','magnesium':'magnesium','zinc':'zinc','biotin':'biotin','niacin':'niacin',
+ 'selenium':'selenium','copper':'copper'};
+function dsSuppFor(active){
+  const D=window.ODS_DOSE||{};
+  for(const b of dsBaseActives(active)){
+    const k=DS_SUPP_ALIAS[b]||DS_SUPP_ALIAS[b.replace(/\s+/g,' ')];
+    if(k && D[k]) return D[k];
+  }
+  return null;
+}
 function dsParseDose(text, ageMonths){
   const t = dsSegment(text, ageMonths);
   const m = t.match(/(\d+(?:\.\d+)?)(?:\s*[–\-]\s*(\d+(?:\.\d+)?))?\s*mg\/kg/i);
@@ -2115,7 +2134,12 @@ function dsUpdate(){
   dsWireProd(); dsWireSrc();
 }
 function dsResultHtml(row, who){
+  const supp=dsSuppFor(row.active);
+  if(supp) return dsSuppHtml(row, supp);
+  const topical=/كريم|مرهم|جل|لوشن|شامبو|غسول|صابون|مرطب/.test(String(row.form||''));
   if(!who){
+    if(topical) return `<div class="empty-state">المستحضر ده موضعي/تجميلي (${esc(row.form||'')}) — مفيش جرعة فموية ليه.</div>
+      <div class="ds-ref">مفيش أي رقم من برّه المرجع.</div>`;
     return `<div class="empty-state">الجرعة مش متوفرة في المرجع (WHO Model Formulary for Children 2010) للمادة الفعالة: ${esc(row.active||'غير محددة')}</div>
       <div class="ds-ref">مفيش أي رقم من برّه المرجع.</div>`;
   }
@@ -2150,6 +2174,28 @@ function dsResultHtml(row, who){
       : `الجرعة منقولة من WHO Model Formulary for Children 2010 — صفحة ${who.page} · <a href="${WHO_PDF}" target="_blank" rel="noopener">افتح المرجع (PDF)</a>`}</div>
     <div class="ds-quote">${esc(who.dose)}</div>
     <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>
+    </div>`;
+}
+function dsSuppHtml(row, supp){
+  const ageM=dsAgeMonths();
+  const pick=(rows)=>{
+    if(!rows||!rows.length) return null;
+    if(ageM===null) return null;
+    const y=ageM/12;
+    let idx=0;
+    if(y<0.5) idx=0; else if(y<1) idx=1; else if(y<4) idx=2; else if(y<9) idx=3; else if(y<14) idx=4; else if(y<19) idx=5; else idx=6;
+    return rows[Math.min(idx, rows.length-1)];
+  };
+  const rec=pick(supp.rec), ul=pick(supp.ul);
+  return `<div class="ds-dose-big" style="font-size:19px;">جرعة يومية موصى بها <span>(مش جرعة علاجية)</span></div>
+    ${ageM!==null? `<div class="dg-kv"><span>حسب سنك</span><b>${esc(rec?rec[0]:'—')}: ${esc(rec?rec[1]:'—')}</b></div>`:''}
+    ${ul? `<div class="dg-kv"><span>حد الأمان (UL)</span><b>${esc(ul[1])}</b></div>`:''}
+    <div class="ds-hint">الجرعة دي للشخص السليم حسب السن (RDA/AI) من NIH Office of Dietary Supplements — مش جرعة علاجية ومش مرتبطة بالوزن.</div>
+    <button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
+    <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
+      <div class="ds-src">الجرعات من NIH Office of Dietary Supplements · <a href="${esc(supp.url)}" target="_blank" rel="noopener">افتح الصفحة</a></div>
+      <div class="ds-quote">${supp.rec.map(r=>esc(r[0])+': '+esc(r[1])).join('\n')}${supp.ul&&supp.ul.length? '\n\nحد الأمان:\n'+supp.ul.map(r=>esc(r[0])+': '+esc(r[1])).join('\n'):''}</div>
+      <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>
     </div>`;
 }
 function dsProductsHtml(row, mg){
