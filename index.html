@@ -2147,6 +2147,7 @@ function dsRender(){
   const who=row? dsWhoFor(row.active) : null;
   const list=DS.q? dsSearch(DS.q) : [];
   root.innerHTML = `
+    <div style="position:sticky;top:0;z-index:40;background:#FBEAE8;color:#B8443A;font-size:12px;font-weight:800;text-align:center;padding:8px 10px;border-bottom:1px solid #f0cfcb;margin:-2px 0 8px;">نسخة معاينة للتجربة فقط — مش للاستخدام في شغل الصيدلية لحد ما المراجعة تخلص</div>
     <div class="dg-screen-title">حاسبة الجرعات</div>
     <div class="card" style="margin-bottom:12px;">
       <input id="dsSearch" type="search" placeholder="اكتب اسم الدواء أو المادة الفعالة..." value="${esc(DS.q)}" autocomplete="off">
@@ -2339,9 +2340,15 @@ function dsComboStrengthBase(combo, row){
   }
   return null;
 }
+const DS_VERIFIED_COMBO = new Set(['amoxicillin|clavulanic acid','sulfamethoxazole|trimethoprim']);
 function dsComboHtml(row){
   const combo=dsComboFor(row.active);
   if(!combo) return null;
+  if(!DS_VERIFIED_COMBO.has(dsComboKeyOf(row.active))){
+    return `<div class="ds-dose-big" style="font-size:15px;">منتج مركّب — نص المرجع</div>
+      <div class="ds-quote" style="margin-top:6px;">${esc(String(combo.child&&combo.child.dose||'').slice(0,500))}</div>
+      <div class="ds-ref">التركيبة دي لسه تحت المراجعة — مفيش حساب آلي. راجع النشرة.</div>`;
+  }
   const note=`<div class="ds-hint" style="margin-top:6px;">الجرعة محسوبة على ${esc(combo.baseAr)} (${esc(combo.base)}) — مش على مجموع المادتين.</div>`;
   const srcBtn=(d)=>`<button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
     <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
@@ -2534,6 +2541,19 @@ function dsDoseAmbiguous(dose){
   while((m=re.exec(txt))){ vals.add(m[1]+'-'+(m[2]||'')); }
   return vals.size>1;
 }
+const DS_VERIFIED_CHILD = new Set(['azithromycin','ciprofloxacin','doxycycline','metronidazole','prednisolone','ranitidine','furosemide','spironolactone','allopurinol','carbamazepine','phenobarbital','ampicillin','solifenacin']);
+const DS_VERIFIED_ADULT = new Set(['metformin','chlorphenamine','amlodipine','paracetamol','solifenacin']);
+function dsVerifiedChild(row){ return dsIngredientList(row.active).some(b=>DS_VERIFIED_CHILD.has(b)); }
+function dsVerifiedAdult(row){ return dsIngredientList(row.active).some(b=>DS_VERIFIED_ADULT.has(b)); }
+function dsTextOnly(who, label){
+  const src = who.src==='openFDA'
+    ? `الجرعة منقولة من ملصق الدواء على DailyMed/openFDA · <a href="${esc(who.link||'')}" target="_blank" rel="noopener">افتح الملصق</a>`
+    : `النص من WHO Model Formulary — صفحة ${who.page} · <a href="${WHO_PDF}" target="_blank" rel="noopener">افتح المرجع (PDF)</a>`;
+  return `<div class="ds-dose-big" style="font-size:15px;">${esc(label)} — نص المرجع</div>
+    <div class="ds-quote" style="margin-top:6px;">${esc(String(who.dose||'').slice(0,600))}</div>
+    <div class="ds-ref">المادة دي لسه تحت المراجعة — مفيش حساب آلي. راجع النشرة.</div>
+    <div class="ds-src" style="margin-top:6px;">${src}</div>`;
+}
 function dsResultHtml(row, who){
   if(dsIngredientList(row.active).length>1){
     try{ const c=dsComboHtml(row); if(c) return c; }catch(e){}
@@ -2543,6 +2563,7 @@ function dsResultHtml(row, who){
     const ad=dsAdultFor(row.active);
     if(!ad) return `<div class="empty-state">مفيش جرعة للكبار في المصادر للمادة: ${esc(row.active||'')}</div>
       <div class="ds-ref">ممنوع نعرض جرعة الأطفال على الكبار.</div>`;
+    if(!dsVerifiedAdult(row)) return dsTextOnly(ad, 'جرعة الكبار');
     const seg=ad.src==='openFDA' ? null : String(ad.dose).match(/(ADULT[^;]*?(?:;|$))/i);
     return `<div class="ds-dose-big" style="font-size:17px;">جرعة الكبار</div>
       <div class="ds-quote" style="margin-top:6px;">${esc(seg? seg[1] : ad.dose.slice(0,300))}</div>
@@ -2555,6 +2576,7 @@ function dsResultHtml(row, who){
   }
   const supp=dsSuppFor(row.active);
   if(supp) return dsSuppHtml(row, supp);
+  if(who && !dsVerifiedChild(row)) return dsTextOnly(who, 'جرعة الأطفال');
   try{
     const F=window.FDA_DOSE||{};
     for(const b of dsBaseActives(row.active)){
