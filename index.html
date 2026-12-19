@@ -2329,13 +2329,13 @@ function dsComboStrengthBase(combo, row){
     const total=pair[0], base=pair[1];
     if(st.indexOf(String(total))>=0) return {total:total, base:base, liquid:isLiq};
   }
-  // fallback: "1gm/125mg" أو "400/80mg" — خد رقم المكوّن الأساسي حسب ترتيبه في التركيبة
-  const nums=[];
-  const re=/(\d+(?:\.\d+)?)\s*(gm|g|mg)?/g; let m;
-  while((m=re.exec(st))){ let v=parseFloat(m[1]); const u=m[2]||''; if(u==='g'||u==='gm') v=v*1000; nums.push(v); }
-  if(nums.length>=2){
-    const base = combo.basePos==='second'? nums[1] : nums[0];
-    if(base>0) return {total:nums[0]+nums[1], base:base, liquid:isLiq};
+  // fallback: زوج «a/b» زي 1gm/125mg أو 400/80mg — الأساسي حسب ترتيبه
+  const pm=st.match(/(\d+(?:\.\d+)?)\s*(gm|g|mg)?\s*\/\s*(\d+(?:\.\d+)?)\s*(mg|g|gm)?/);
+  if(pm){
+    const conv=(v,u)=>{ const n=parseFloat(v); return (u==='g'||u==='gm')? n*1000 : n; };
+    const a=conv(pm[1], pm[2]), b=conv(pm[3], pm[4]);
+    const base = combo.basePos==='second'? b : a;
+    if(base>0) return {total:a+b, base:base, liquid:isLiq};
   }
   return null;
 }
