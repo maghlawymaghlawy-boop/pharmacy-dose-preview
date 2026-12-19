@@ -1901,6 +1901,13 @@ function renderMonthlyList(){
 
 /* ================= تبويب حاسبة الجرعات (WHO Model Formulary for Children 2010) ================= */
 const WHO_PDF = 'https://iris.who.int/bitstream/handle/10665/44309/9789241599320_eng.pdf';
+const DS_ELEM_F={
+ 'calcium carbonate':0.40,'calcium citrate':0.21,'calcium gluconate':0.09,'calcium lactate':0.13,'calcium phosphate':0.38,'calcium chloride':0.27,
+ 'magnesium carbonate':0.29,'magnesium oxide':0.60,'magnesium citrate':0.16,'magnesium sulfate':0.10,'magnesium lactate':0.12,'magnesium chloride':0.12,
+ 'zinc sulfate':0.23,'zinc gluconate':0.13,'zinc oxide':0.80,'zinc citrate':0.31,'zinc acetate':0.30,
+ 'ferrous sulfate':0.20,'ferrous fumarate':0.33,'ferrous gluconate':0.12,'iron bisglycinate':0.20,
+ 'sodium chloride':0.39,'potassium chloride':0.52,'potassium citrate':0.36,'cupric oxide':0.80,'manganese sulfate':0.33
+};
 const DS_SALT = new Set('sodium potassium calcium magnesium hydrochloride hcl dihydrate monohydrate sulfate sulphate succinate fumarate tartrate citrate maleate mesylate besylate phosphate nitrate acetate propionate dipropionate valerate benzoate carbonate bicarbonate gluconate lactate oxalate palmitate stearate chloride bromide iodide hydrate anhydrous'.split());
 const DS_SYN = {acetaminophen:'paracetamol', albuterol:'salbutamol', acyclovir:'aciclovir', cephalexin:'cefalexin',
   adrenaline:'epinephrine (adrenaline)', epinephrine:'epinephrine (adrenaline)', methylprednisolone:'prednisolone',
@@ -2314,7 +2321,8 @@ function dsCompAmountsHtml(row, items){
   let sum=0, cnt=0; const warns=[]; const lines=[];
   for(const x of items){
     const c=saved[x.b]; if(!c) continue;
-    const amt=parseFloat(c.v); const u=c.u||'mg';
+    const amtRaw=parseFloat(c.v); const u=c.u||'mg';
+    const amt = x.f? Math.round(amtRaw*x.f*10)/10 : amtRaw;
     let pct=null, refTxt='';
     if(x.s){
       const rec=dsAgePick(x.s.rec);
@@ -2330,12 +2338,17 @@ function dsCompAmountsHtml(row, items){
       }
     }
     if(pct!==null){ sum+=pct; cnt++; if(pct<10) warns.push(`${x.s? (x.s.name||x.b): x.b}: ${pct}% فقط من الاحتياج اليومي`); }
-    lines.push(`<div class="dg-kv"><span dir="ltr">${esc(x.s? (x.s.name||x.b): x.b)}</span><b dir="ltr" style="unicode-bidi:isolate;">${esc(String(c.v))} ${esc(u)}${pct!==null? ' · '+pct+'% من RDA':''}${refTxt? ' (RDA '+esc(refTxt)+')':''}</b></div>`);
+    const nm=x.el||x.b;
+    const nmAr=({calcium:'كالسيوم',magnesium:'ماغنيسيوم',zinc:'زنك',iron:'حديد',potassium:'بوتاسيوم',sodium:'صوديوم','vitamin d':'فيتامين د','vitamin c':'فيتامين ج','vitamin b12':'فيتامين ب12','folic acid':'فوليك أسيد'})[nm]||nm;
+    const saltTxt = x.f? ` (${esc(x.b)} ${esc(String(amtRaw))} ${esc(u)})` : '';
+    lines.push(`<div class="dg-kv"><span dir="ltr">${esc(nmAr)}</span><b dir="ltr" style="unicode-bidi:isolate;">${esc(String(amt))} ${esc(u)}${pct!==null? ' · '+pct+'% من الاحتياج':''}${saltTxt}</b></div>`);
   }
   const avg=cnt? Math.round(sum/cnt) : null;
+  const unknown=items.filter(x=>!x.s).map(x=>x.b);
   return `<div class="ds-dose-big" style="font-size:15px;">تركيزات المواد الفعالة</div>
     <div style="margin-top:6px;">${lines.join('')}</div>
-    ${avg!==null? `<div class="ds-dose-big" style="margin-top:8px;">متوسط التغطية ${avg}%</div>`:''}
+    ${avg!==null? `<div class="ds-dose-big" style="margin-top:8px;">متوسط تغطية المكونات المعروفة ${avg}% <span style="font-size:12px;">(${cnt} مكونات)</span></div>`:''}
+    ${unknown.length? `<div class="ds-hint">مش في المرجع (مش محسوب في المتوسط): ${esc(unknown.join(' · '))}</div>`:''}
     ${warns.length? `<div class="ds-ref" style="margin-top:6px;">${warns.map(w=>esc(w)).join('<br>')}</div>`:''}
     <div class="ds-hint">النسبة دي لكل مكوّن على حدة من الاحتياج اليومي حسب السن (NIH ODS) — والمتوسط لكل المكونات اللي كميةها معروفة. مش جرعة المنتج.</div>
     <button type="button" class="btn secondary small" id="dsAmtEdit" style="margin-top:6px;">تعديل التركيزات</button>`;
@@ -2506,9 +2519,19 @@ function dsComboHtml(row){
     ${srcBtn(combo.child)}`;
 }
 function dsCompoundHtml(row){
-  const bases=dsIngredientList(row.active);
   const D=window.ODS_DOSE||{};
-  const items=bases.map(b=>{ const k=DS_SUPP_ALIAS[b]||DS_SUPP_ALIAS[b.replace(/\s+/g,' ')]||b; return {b:b, s:(k&&D[k])?D[k]:null}; });
+  const raw=String(row.active||'').split('+').map(x=>x.trim()).filter(Boolean);
+  const items=raw.map(name=>{
+    const low=name.toLowerCase().replace(/\s+/g,' ').trim();
+    let f=null;
+    if(DS_ELEM_F[low]!==undefined) f=DS_ELEM_F[low];
+    else { for(const k in DS_ELEM_F){ if(low.indexOf(k)===0){ f=DS_ELEM_F[k]; break; } } }
+    let elBase;
+    if(f!==null) elBase=low.replace(/\s+(carbonate|citrate|gluconate|lactate|oxide|sulfate|sulphate|phosphate|chloride|fumarate|bisglycinate|acetate|hydrochloride)$/,'').trim();
+    else elBase=dsIngredientList(name)[0]||low;
+    const k=DS_SUPP_ALIAS[elBase]||DS_SUPP_ALIAS[low]||elBase;
+    return {b:name, el:elBase, f:f, s:(k&&D[k])?D[k]:null};
+  });
   const suppN=items.filter(x=>x.s).length;
   const head=`<div class="ds-dose-big" style="font-size:15px;">منتج مركّب — الجرعات دي لكل مكوّن على حدة، مش جرعة المنتج.</div>`;
   if(suppN>=2){
