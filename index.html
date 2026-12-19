@@ -2189,9 +2189,11 @@ function dsRenderList(){
   const list=DS.q? dsSearch(DS.q):[];
   box.innerHTML = list.slice(0,10).map(x=>`<button type="button" class="ds-chip${DS.row&&DS.row.i===x.i?' on':''}" data-i="${x.i}">${esc(x.en)}<span>${esc(x.active||'')}</span></button>`).join('')
     || (DS.q? '<div class="empty-state">مفيش نتيجة</div>':'');
-  box.querySelectorAll('.ds-chip').forEach(b=> b.onclick=()=>{
+  box.querySelectorAll('.ds-chip').forEach(b=> b.onclick=async ()=>{
     const i=Number(b.dataset.i); const r=DG_ROWS[i];
     DS.row={i, en:r[0], ar:r[1], active:r[3], form:r[4], st:r[5]}; DS.prod=null; dsRender();
+    try{ await dsAmtSyncDown(DS.row); }catch(e){}
+    dsUpdate();
   });
 }
 function dsUpdate(){
