@@ -2575,9 +2575,12 @@ function dsResultHtml(row, who){
     else {
       const lo=Math.round(parsed.low*w.kg*10)/10, hi=Math.round(parsed.high*w.kg*10)/10;
       const times=parsed.times;
+      const lowTxt=parsed.low===parsed.high? String(parsed.low) : parsed.low+'–'+parsed.high;
+      const dayLo=Math.round(parsed.low*w.kg*(times||1)*10)/10, dayHi=Math.round(parsed.high*w.kg*(times||1)*10)/10;
       body = `<div class="ds-dose-big">${lo===hi? lo+' مجم' : lo+' – '+hi+' مجم'} <span>للجرعة</span></div>
         <div class="dg-kv"><span>الوزن المستخدم</span><b>${w.kg} كجم ${w.est?'<span class="dg-diff">تقديري من السن</span>':''}</b></div>
-        ${times? `<div class="dg-kv"><span>عدد المرات</span><b>${times} مرة يوميًا</b></div>`:''}
+        <div class="ds-hint" style="font-size:13px;"><b>1)</b> الأساس بالوزن: ${lowTxt} مجم/كجم/جرعة × ${w.kg} كجم = <b>${lo===hi? lo : lo+'–'+hi} مجم/جرعة</b>${times? ` = ${dayLo}–${dayHi} مجم/يوم`:''}</div>
+        ${times? `<div class="ds-hint" style="font-size:13px;"><b>2)</b> التقسيم: ${times} جرعات يوميًا = <b>${lo===hi? lo : lo+'–'+hi} مجم كل ${times===2?'12':(times===3?'8':Math.round(24/times))} ساعة</b></div>`:''}
         ${parsed.maxPerKgDay? `<div class="dg-kv"><span>أقصى جرعة يومية</span><b>${Math.round(parsed.maxPerKgDay*w.kg*10)/10} مجم/يوم (${parsed.maxPerKgDay} مجم/كجم/يوم)</b></div>`:''}
         ${dsProductsHtml(row, hi)}`;
     }
