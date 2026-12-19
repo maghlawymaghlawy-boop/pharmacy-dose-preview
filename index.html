@@ -1961,7 +1961,15 @@ const DS_SUPP_ALIAS={'vitamin b12':'vitamin b12','b12':'vitamin b12','cyanocobal
  'vitamin b6':'vitamin b6','b6':'vitamin b6','pyridoxine':'vitamin b6',
  'vitamin a':'vitamin a','retinol':'vitamin a',
  'calcium':'calcium','magnesium':'magnesium','zinc':'zinc','biotin':'biotin','niacin':'niacin',
- 'selenium':'selenium','copper':'copper'};
+ 'selenium':'selenium','copper':'copper',
+ 'vitamin k':'vitamin k','vitamin k1':'vitamin k','vitamin k2':'vitamin k','phylloquinone':'vitamin k','phytonadione':'vitamin k','menaquinone':'vitamin k',
+ 'vitamin b1':'thiamin','b1':'thiamin','thiamine':'thiamin','thiamin':'thiamin',
+ 'vitamin b2':'riboflavin','b2':'riboflavin','riboflavin':'riboflavin',
+ 'vitamin b3':'niacin','b3':'niacin','nicotinamide':'niacin',
+ 'vitamin b5':'pantothenic acid','b5':'pantothenic acid','pantothenic acid':'pantothenic acid','pantothenate':'pantothenic acid',
+ 'vitamin b7':'biotin','b7':'biotin',
+ 'choline':'choline','manganese':'manganese','chromium':'chromium','molybdenum':'molybdenum',
+ 'potassium':'potassium','phosphorus':'phosphorus','phosphate':'phosphorus','fluoride':'fluoride'};
 function dsAdultFor(active){
   const D=window.WHO_ADULT||{};
   const F=window.FDA_DOSE||{};
@@ -2009,7 +2017,7 @@ function dsSuppFor(active){
   const bases=dsBaseActives(active);
   if(bases.length!==1) return null;   // المركبات مش مكمل واحد
   for(const b of bases){
-    const k=DS_SUPP_ALIAS[b]||DS_SUPP_ALIAS[b.replace(/\s+/g,' ')];
+    const k=DS_SUPP_ALIAS[b]||DS_SUPP_ALIAS[b.replace(/\s+/g,' ')]||b;
     if(k && D[k]) return D[k];
   }
   return null;
