@@ -2042,7 +2042,7 @@ function dsRender(){
     <div class="dg-screen-title">حاسبة الجرعات</div>
     <div class="card" style="margin-bottom:12px;">
       <input id="dsSearch" type="search" placeholder="اكتب اسم الدواء أو المادة الفعالة..." value="${esc(DS.q)}" autocomplete="off">
-      <div class="ds-list">
+      <div class="ds-list" id="dsList">
         ${list.slice(0,10).map(x=>`<button type="button" class="ds-chip${row&&row.i===x.i?' on':''}" data-i="${x.i}">${esc(x.en)}<span>${esc(x.active||'')}</span></button>`).join('') || (DS.q? '<div class="empty-state">مفيش نتيجة</div>':'')}
       </div>
       ${(typeof DG_ROWS==='undefined'||!DG_ROWS.length)? '<div class="ds-hint">بيتحمل كتالوج الأصناف…</div>':''}
@@ -2066,13 +2066,26 @@ function dsRender(){
     ${dgFoot()}
   `;
   const inp=root.querySelector('#dsSearch');
-  if(inp) inp.addEventListener('input', ()=>{ DS.q=inp.value; clearTimeout(window.__dsT); window.__dsT=setTimeout(dsRender,120); });
+  if(inp){
+    inp.addEventListener('input', ()=>{ DS.q=inp.value; clearTimeout(window.__dsT); window.__dsT=setTimeout(dsRenderList,120); });
+    inp.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); } });
+  }
   root.querySelectorAll('.ds-chip').forEach(b=> b.onclick=()=>{ const i=Number(b.dataset.i); const r=DG_ROWS[i]; DS.row={i, en:r[0], ar:r[1], active:r[3], form:r[4], st:r[5]}; DS.prod=null; dsRender(); });
   root.querySelectorAll('.ds-seg button').forEach(b=> b.onclick=()=>{ DS.mode=b.dataset.mode; dsRender(); });
   const w=root.querySelector('#dsWeight'); if(w) w.oninput=()=>{ DS.weight=w.value; dsUpdate(); };
   const a=root.querySelector('#dsAge'); if(a) a.oninput=()=>{ DS.age=a.value; dsUpdate(); };
   const au=root.querySelector('#dsAgeUnit'); if(au) au.onchange=()=>{ DS.ageUnit=au.value; dsUpdate(); };
   dsWireProd();
+}
+function dsRenderList(){
+  const box=document.getElementById('dsList'); if(!box) return;
+  const list=DS.q? dsSearch(DS.q):[];
+  box.innerHTML = list.slice(0,10).map(x=>`<button type="button" class="ds-chip${DS.row&&DS.row.i===x.i?' on':''}" data-i="${x.i}">${esc(x.en)}<span>${esc(x.active||'')}</span></button>`).join('')
+    || (DS.q? '<div class="empty-state">مفيش نتيجة</div>':'');
+  box.querySelectorAll('.ds-chip').forEach(b=> b.onclick=()=>{
+    const i=Number(b.dataset.i); const r=DG_ROWS[i];
+    DS.row={i, en:r[0], ar:r[1], active:r[3], form:r[4], st:r[5]}; DS.prod=null; dsRender();
+  });
 }
 function dsUpdate(){
   const box=document.getElementById('dsResult'); if(!box||!DS.row) return;
