@@ -2582,7 +2582,17 @@ function dsTextOnly(who, label){
     <div class="ds-ref">المادة دي لسه تحت المراجعة — مفيش حساب آلي. راجع النشرة.</div>
     <div class="ds-src" style="margin-top:6px;">${src}</div>`;
 }
+function dsNonOralForm(row){
+  const f=String(row.form||''), n=String(row.en||'')+' '+String(row.ar||'');
+  if(/فموي|oral|عن طريق الفم/i.test(f)) return null;
+  if(/قطرة|نقط|لبوس|تحاميل|تحميلة|كريم|مرهم|جل|لوشن|شامبو|غسول|صابون|مرطب|بخاخ|سبراي/.test(f)) return f;
+  if(/(eye|ear|ophthal|otic|nasal|rectal|vaginal|drop|ointment|cream|gel|lotion|shampoo)/i.test(f)) return f;
+  if(/(قطرة|نقط|مرهم|كريم|لبوس)/.test(n) && /(عين|أذن|اذن|أنف|انف|شرجي)/.test(n)) return f||n;
+  return null;
+}
 function dsResultHtml(row, who){
+  const _no=dsNonOralForm(row);
+  if(_no && who){ return dsTextOnly(who, DS.mode==='adult'? 'جرعة الكبار':'جرعة الأطفال') + `<div class="ds-ref">الشكل الصيدلي (${esc(_no)}) مش فموي — مفيش جرعة فموية بتعرض ليه. راجع النشرة.</div>`; }
   if(dsIngredientList(row.active).length>1){
     try{ const c=dsComboHtml(row); if(c) return c; }catch(e){}
     return dsCompoundHtml(row);
@@ -2670,7 +2680,7 @@ function dsResultHtml(row, who){
         <div class="dg-kv"><span>الوزن المستخدم</span><b>${w.kg} كجم ${w.est?'<span class="dg-diff">تقديري من السن</span>':''}</b></div>
         <div class="ds-hint" style="font-size:13px;"><b>1)</b> الأساس بالوزن: ${lowTxt} مجم/كجم${perDay?'/يوم':'/جرعة'} × ${w.kg} كجم = <b>${lo===hi? lo : lo+'–'+hi} مجم${perDay?'/يوم':'/جرعة'}</b>${(!perDay&&times)? (dayLo===dayHi? ` = ${dayLo} مجم/يوم` : ` = ${dayLo}–${dayHi} مجم/يوم`):''}</div>
         ${(!perDay&&times)? `<div class="ds-hint" style="font-size:13px;"><b>2)</b> التقسيم: ${times} جرعات يوميًا = <b>${lo===hi? lo : lo+'–'+hi} مجم كل ${times===2?'12':(times===3?'8':Math.round(24/times))} ساعة</b></div>`:''}
-        ${(perDoseCap!=null||perDayCap!=null)? `<div class="dg-kv"><span>السقف من المرجع</span><b dir="ltr" style="unicode-bidi:isolate;">${perDoseCap!=null? perDoseCap+' مجم/جرعة':''}${perDoseCap!=null&&perDayCap!=null? ' · ':''}${perDayCap!=null? Math.round(perDayCap*10)/10+' مجم/يوم':''}</b></div>`:''}
+        ${(perDoseCap!=null||perDayCap!=null)? `<div class="dg-kv"><span>${esc(cfgC.capLabel||'السقف من المرجع')}</span><b dir="ltr" style="unicode-bidi:isolate;">${perDoseCap!=null? perDoseCap+' مجم/جرعة':''}${perDoseCap!=null&&perDayCap!=null? ' · ':''}${perDayCap!=null? Math.round(perDayCap*10)/10+' مجم/يوم':''}</b></div>`:''}
         ${capHit? `<div class="ds-hint" style="color:#B8443A;">الجرعة المحسوبة كانت فوق السقف — اتعرض السقف من المرجع.</div>`:''}
         ${cfgC.warn? `<div class="ds-hint" style="color:#B8443A;">${esc(cfgC.warn)}</div>`:''}
         ${dsProductsHtml(row, hi)}`;
