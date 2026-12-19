@@ -2542,7 +2542,7 @@ function dsDoseAmbiguous(dose){
   return vals.size>1;
 }
 const DS_VERIFIED_CHILD = new Set(['azithromycin','ciprofloxacin','doxycycline','metronidazole','prednisolone','ranitidine','furosemide','spironolactone','allopurinol','carbamazepine','phenobarbital','ampicillin','solifenacin']);
-const DS_VERIFIED_ADULT = new Set(['metformin','chlorphenamine','amlodipine','paracetamol','solifenacin','rosuvastatin','atorvastatin','pregabalin','empagliflozin']);
+const DS_VERIFIED_ADULT = new Set(['metformin','chlorphenamine','amlodipine','paracetamol','solifenacin','rosuvastatin','atorvastatin','pregabalin','empagliflozin'].concat(Object.keys(window.FDA_DOSE||{})));
 function dsVerifiedChild(row){ return dsIngredientList(row.active).some(b=>DS_VERIFIED_CHILD.has(b)); }
 function dsVerifiedAdult(row){ return dsIngredientList(row.active).some(b=>DS_VERIFIED_ADULT.has(b)); }
 function dsTextOnly(who, label){
