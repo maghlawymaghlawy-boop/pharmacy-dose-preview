@@ -2364,6 +2364,52 @@ function dsComboHtml(row){
   if(!w.kg) return `<div class="ds-dose-big" style="font-size:17px;">جرعة الأطفال — ${esc(combo.baseAr)}</div>
     <div class="empty-state">اكتب الوزن (أو السن) عشان نحسب الجرعة.</div>${note}${srcBtn(combo.child)}`;
   const ageY = ageM!==null? ageM/12 : null;
+  const comp=dsComboStrengthBase(combo, row);
+  const labelSrc=(d)=>`<button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
+    <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
+      <div class="ds-src">الجرعة منقولة من ملصق الصنف على DailyMed/openFDA${d.brand? ' — '+esc(d.brand):''} · <a href="https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${encodeURIComponent(d.setid||'')}" target="_blank" rel="noopener">افتح الملصق</a></div>
+      <div class="ds-quote">${esc(d.dose)}</div>
+      <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>
+    </div>`;
+  // 1) جرعة الوزن من ملصق الصنف (الأولوية الأولى)
+  if(combo.childLabel && ageY!==null && ageY>=0.25){
+    const L=combo.childLabel;
+    const lo=L.mgPerKgPerDay[0]*w.kg, hi=L.mgPerKgPerDay[1]*w.kg;
+    const t=L.times||2;
+    const loD=lo/t, hiD=hi/t;
+    let volHtml='';
+    if(comp && comp.liquid){
+      const perMl=comp.base/5;
+      const mlo=Math.round((loD/perMl)*10)/10, mhi=Math.round((hiD/perMl)*10)/10;
+      volHtml=`<div class="ds-ml">${mlo===mhi? mlo : mlo+' – '+mhi} مل لكل جرعة <span>(التركيز ${comp.base} مجم ${esc(combo.base)} في 5 مل)</span></div>`;
+    } else if(comp){
+      volHtml=`<div class="ds-hint">الجرعة بالوحدة: ${Math.round(loD)}–${Math.round(hiD)} مجم ${esc(combo.base)} — قارنها بتركيز العلبة.</div>`;
+    } else {
+      const savedC=dsAmtGet(row)||{}; const cObj=savedC['__baseconc']||null; const conc=cObj? parseFloat(cObj.v):null;
+      if(conc){
+        const mlo=Math.round((loD*5/conc)*10)/10, mhi=Math.round((hiD*5/conc)*10)/10;
+        volHtml=`<div class="ds-ml">${mlo===mhi? mlo : mlo+' – '+mhi} مل لكل جرعة <span>(التركيز ${esc(String(conc))} مجم ${esc(combo.base)} في 5 مل)</span></div>`;
+      } else {
+        volHtml=`<div class="ds-hint">تركيز ${esc(combo.baseAr)} مش مسجل في الكارت — اكتبه من العلبة:</div>
+          <div style="display:flex;gap:6px;align-items:center;margin-top:6px;">
+            <input class="ds-baseconc-in" type="number" inputmode="decimal" min="0" step="0.01" placeholder="مثال 400" style="width:110px;">
+            <span style="font-size:12.5px;">مجم ${esc(combo.base)} في 5 مل</span>
+            <button type="button" class="btn small" id="dsBaseConcSave">حفظ التركيز</button>
+          </div>`;
+      }
+    }
+    return `<div class="ds-dose-big" style="font-size:17px;">جرعة الأطفال — ${esc(combo.baseAr)}</div>
+      <div class="ds-dose-big">${Math.round(loD)}–${Math.round(hiD)} مجم <span>للجرعة</span></div>
+      <div class="dg-kv"><span>الوزن المستخدم</span><b>${w.kg} كجم ${w.est?'<span class="dg-diff">تقديري من السن</span>':''}</b></div>
+      <div class="dg-kv"><span>عدد المرات</span><b>${t} مرة يوميًا</b></div>
+      <div class="ds-hint">${esc(L.mgPerKgPerDay[0]===L.mgPerKgPerDay[1]? L.mgPerKgPerDay[0]+' مجم/كجم/يوم':L.mgPerKgPerDay[0]+'–'+L.mgPerKgPerDay[1]+' مجم/كجم/يوم')} من ${esc(combo.baseAr)} — <b>من ملصق الصنف</b> (الأولوية على المرجع العام).</div>
+      ${volHtml}
+      ${note}
+      <div class="dg-kv" style="margin-top:8px;"><span>جرعة المرجع العام (بالسن)</span><b style="font-weight:600;font-size:11.5px;">${esc(combo.child.dose.slice(0,80))}…</b></div>
+      <div class="ds-ref">جرعة بالسن من المرجع العام — راجع نشرة الصنف قبل الاستخدام.</div>
+      ${labelSrc(L)}`;
+  }
+  // 2) المرجع العام بالسن/الوزن
   let mgPerDose=null, times=null, basis='';
   if(combo.base==='amoxicillin'){
     if(ageY!==null && ageY<1){ mgPerDose=w.kg*20/3; times=3; basis='20 مجم/كجم/يوم ÷ 3 جرعات (تحت سنة)'; }
@@ -2374,7 +2420,6 @@ function dsComboHtml(row){
     if(mgPerDose>160) mgPerDose=160;
   }
   if(mgPerDose===null) return `<div class="empty-state">التركيبة دي محتاجة وزن أو سن — اكتبهم.</div>${note}${srcBtn(combo.child)}`;
-  const comp=dsComboStrengthBase(combo, row);
   let volHtml='';
   if(comp && comp.liquid){
     const mgPerMl = comp.base/5;
@@ -2404,7 +2449,9 @@ function dsComboHtml(row){
     <div class="dg-kv"><span>عدد المرات</span><b>${times} مرة يوميًا</b></div>
     <div class="ds-hint">${esc(basis)}</div>
     ${volHtml}
-    ${note}${srcBtn(combo.child)}`;
+    ${note}
+    <div class="ds-ref">جرعة بالسن من المرجع العام — راجع نشرة الصنف قبل الاستخدام.</div>
+    ${srcBtn(combo.child)}`;
 }
 function dsCompoundHtml(row){
   const bases=dsIngredientList(row.active);
@@ -2509,7 +2556,8 @@ function dsResultHtml(row, who){
   const parsed = dsParseDose(who.dose, ageM);
   let body='';
   if(!parsed){
-    body = `<div class="ds-hint">الجرعة في المرجع مكتوبة بالوزن/السن لكن مش بصيغة مجم/كجم — راجع النص المنقول تحت.</div>`;
+    body = `<div class="ds-hint">الجرعة في المرجع مكتوبة بالوزن/السن لكن مش بصيغة مجم/كجم — راجع النص المنقول تحت.</div>
+      <div class="ds-ref">جرعة بالسن من المرجع العام — راجع نشرة الصنف قبل الاستخدام.</div>`;
   } else {
     const w=dsWeight();
     if(!w.kg){ body=`<div class="empty-state">${w.outOfRange? 'معادلة الوزن من السن للأعمار 1–10 سنة بس — اكتب الوزن' : 'اكتب الوزن أو السن'}</div>`; }
