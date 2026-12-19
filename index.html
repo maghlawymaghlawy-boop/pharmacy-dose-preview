@@ -2208,10 +2208,11 @@ function dsAgePick(rows){
   return rows[Math.min(idx, rows.length-1)];
 }
 const DS_AMT_KEY='ds_comp_amounts_v1';
+const DS_AMT_MEM={};
 function dsAmtAll(){ try{ return JSON.parse(localStorage.getItem(DS_AMT_KEY)||'{}')||{}; }catch(e){ return {}; } }
 function dsAmtKeyOf(row){ return String(row.en||'').trim().toLowerCase()+'#'+String(row.st||'').trim().toLowerCase(); }
-function dsAmtGet(row){ const a=dsAmtAll(); return a[dsAmtKeyOf(row)]||null; }
-function dsAmtSet(row,obj){ const a=dsAmtAll(); a[dsAmtKeyOf(row)]=obj; try{ localStorage.setItem(DS_AMT_KEY,JSON.stringify(a)); }catch(e){} }
+function dsAmtGet(row){ const k=dsAmtKeyOf(row); if(DS_AMT_MEM[k]) return DS_AMT_MEM[k]; const a=dsAmtAll(); return a[k]||null; }
+function dsAmtSet(row,obj){ const k=dsAmtKeyOf(row); DS_AMT_MEM[k]=obj; const a=dsAmtAll(); a[k]=obj; try{ localStorage.setItem(DS_AMT_KEY,JSON.stringify(a)); }catch(e){} }
 function dsAmtConfirmed(row){ try{ return sessionStorage.getItem('ds_conf_'+dsAmtKeyOf(row))==='1'; }catch(e){ return false; } }
 function dsAmtConfirm(row){ try{ sessionStorage.setItem('ds_conf_'+dsAmtKeyOf(row),'1'); }catch(e){} }
 async function dsAmtSyncDown(row){
@@ -2221,6 +2222,7 @@ async function dsAmtSyncDown(row){
     if(!res.ok) return false;
     const rows=await res.json();
     if(rows&&rows[0]&&rows[0].amounts){
+      DS_AMT_MEM[key]=rows[0].amounts;
       const a=dsAmtAll(); a[key]=rows[0].amounts;
       try{ localStorage.setItem(DS_AMT_KEY,JSON.stringify(a)); }catch(e){}
       return true;
