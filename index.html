@@ -1973,7 +1973,7 @@ const DS_SUPP_ALIAS={'vitamin b12':'vitamin b12','b12':'vitamin b12','cyanocobal
  'potassium':'potassium','phosphorus':'phosphorus','phosphate':'phosphorus','fluoride':'fluoride'};
 function dsIngredientList(active){
   const out=[];
-  for(const part of String(active||'').toLowerCase().split(/[+/]/)){
+  for(const part of String(active||'').toLowerCase().replace(/sulph/g,'sulf').split(/[+/]/)){
     const seg=part.split('(')[0].trim();
     if(!seg) continue;
     const w=seg.replace(/[^a-z0-9\- ]/g,' ').split(/\s+/).filter(x=>x && !DS_SALT.has(x));
@@ -2327,8 +2327,15 @@ function dsComboStrengthBase(combo, row){
   const table=isLiq? (combo.liquid||[]) : (combo.solid||[]);
   for(const pair of table){
     const total=pair[0], base=pair[1];
-    const re=new RegExp('(^|[^0-9])'+total+'(\\s*(mg|mcg|g)?)?\\s*(/|per)?\\s*(5\\s*ml|ml)?');
     if(st.indexOf(String(total))>=0) return {total:total, base:base, liquid:isLiq};
+  }
+  // fallback: "1gm/125mg" أو "400/80mg" — خد رقم المكوّن الأساسي حسب ترتيبه في التركيبة
+  const nums=[];
+  const re=/(\d+(?:\.\d+)?)\s*(gm|g|mg)?/g; let m;
+  while((m=re.exec(st))){ let v=parseFloat(m[1]); const u=m[2]||''; if(u==='g'||u==='gm') v=v*1000; nums.push(v); }
+  if(nums.length>=2){
+    const base = combo.basePos==='second'? nums[1] : nums[0];
+    if(base>0) return {total:nums[0]+nums[1], base:base, liquid:isLiq};
   }
   return null;
 }
