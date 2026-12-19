@@ -401,7 +401,7 @@
 <script src="child-qa.js?v=2"></script>
 <script src="supp-dose.js?v=2"></script>
 <script src="combo-label.js?v=1"></script>
-<script src="fda-dose.js?v=6"></script>
+<script src="fda-dose.js?v=7"></script>
 <script src="combo-dose.js?v=1"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
@@ -2630,7 +2630,10 @@ function dsNonOralForm(row){
   const f=String(row.form||''), n=String(row.en||'')+' '+String(row.ar||'');
   if(/فموي|oral|عن طريق الفم/i.test(f)) return null;
   if(/محلول|لوشن|سبراي|سبراى|دهان|صبغة|جيل|ايمولجيل|إيمولجيل|topical|lotion|spray|solution|emulgel|gel/i.test(f)) return f;
-  if(!f.trim()){ const oralName=/شراب|معلق|أقراص|اقراص|كبسول|لبوس|suspension|syrup|tablet|capsule|oral/i.test(n); if(!oralName) return 'شكل غير محدد'; }
+  if(!f.trim()){
+    if(/(gel|cream|ointment|eye|ear|ophthal|otic|nasal|suppositor|drop|شامبو|غسول|قطرة|كريم|مرهم|لبوس|تحاميل|جل)/i.test(n)) return 'شكل مش مسجل (الاسم موضعي)';
+    return null;
+  }
   if(/قطرة|نقط|لبوس|تحاميل|تحميلة|كريم|مرهم|جل|لوشن|شامبو|غسول|صابون|مرطب|بخاخ|سبراي/.test(f)) return f;
   if(/(eye|ear|ophthal|otic|nasal|rectal|vaginal|drop|ointment|cream|gel|lotion|shampoo)/i.test(f)) return f;
   if(/(قطرة|نقط|مرهم|كريم|لبوس)/.test(n) && /(عين|أذن|اذن|أنف|انف|شرجي)/.test(n)) return f||n;
@@ -2655,6 +2658,7 @@ function dsResultHtml(row, who){
     if(!dsVerifiedAdult(row)) return dsTextOnly(ad, 'جرعة الكبار');
     const seg=ad.src==='openFDA' ? null : String(ad.dose).match(/(ADULT[^;]*?(?:;|$))/i);
     return `<div class="ds-dose-big" style="font-size:17px;">جرعة الكبار</div>
+      ${!String(row.form||'').trim()? `<div class="ds-hint" style="color:#8a6d3b;">الشكل الصيدلي مش مسجل في الكتالوج — الجرعة دي من ملصق المادة الفعالة. راجع العلبة.</div>`:''}
       ${ad.ind? `<div class="dg-kv"><span>الاستطباب</span><b dir="ltr" style="font-weight:600;font-size:12px;text-align:left;unicode-bidi:isolate;">${esc(ad.ind)}</b></div>`:''}
       ${ad.max? `<div class="dg-kv"><span>أقصى جرعة في الملصق</span><b dir="ltr" style="unicode-bidi:isolate;">${esc(ad.max)}</b></div>`:''}
       <div class="ds-quote" style="margin-top:6px;">${esc(seg? seg[1] : String(ad.dose).replace(/^\(?\s*\d+(\.\d+)*\s*(,\s*\d+(\.\d+)*\s*)*\)?\s*/,'').replace(/^\d+\.\d+\s+/,'').replace(/^[•·]\s*/,'').slice(0,320))}</div>
