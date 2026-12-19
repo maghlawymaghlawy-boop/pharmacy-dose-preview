@@ -1920,8 +1920,34 @@ function dsWhoFor(active){
   }
   return null;
 }
-function dsParseDose(text){
+function dsSegment(text, ageMonths){
   const t = String(text||'');
+  const marks = [
+    {k:'neonate', re:/\bneonate|\bnewborn/i, max:1},
+    {k:'infant', re:/\binfant|\bchild|\bchildren/i, max:144},
+    {k:'over10', re:/\bover 10 years|\bover 12 years|\badolescent/i, max:216},
+    {k:'adult', re:/\badult/i, max:1200}
+  ];
+  const found = [];
+  const re = /\b(neonate|newborn|infant or child|infant|child|children|over 10 years|over 12 years|adolescent|adult)\b/ig;
+  let m;
+  while((m = re.exec(t))){
+    found.push({pos:m.index, label:m[0].toLowerCase()});
+  }
+  if(!found.length) return t;
+  const segs = found.map((f,i)=>({label:f.label, text:t.slice(f.pos, i+1<found.length? found[i+1].pos : t.length)}));
+  const pick = (label)=>{
+    if(ageMonths===null || ageMonths===undefined){
+      return segs.find(s=>/infant or child|child|children/.test(s.label)) || segs[0];
+    }
+    if(ageMonths < 1) return segs.find(s=>/neonate|newborn/.test(s.label)) || segs.find(s=>/infant|child/.test(s.label)) || segs[0];
+    if(ageMonths <= 144) return segs.find(s=>/infant or child|child|children|infant/.test(s.label)) || segs[0];
+    return segs.find(s=>/over 10 years|over 12 years|adolescent|adult/.test(s.label)) || segs[segs.length-1];
+  };
+  return pick().text;
+}
+function dsParseDose(text, ageMonths){
+  const t = dsSegment(text, ageMonths);
   const m = t.match(/(\d+(?:\.\d+)?)(?:\s*[–\-]\s*(\d+(?:\.\d+)?))?\s*mg\/kg/i);
   if(!m) return null;
   const low = parseFloat(m[1]), high = m[2]? parseFloat(m[2]) : low;
@@ -1933,11 +1959,16 @@ function dsParseDose(text){
     if(td){ const map={one:1,two:2,three:3,four:4,five:5}; const a=map[td[1]]||parseInt(td[1],10); const b=td[2]?(map[td[2]]||parseInt(td[2],10)):a; times=Math.max(a,b); }
   }
   const maxM = t.match(/maximum daily dose is (\d+(?:\.\d+)?)\s*mg\/kg/i);
-  return {low, high, times, maxPerKgDay: maxM? parseFloat(maxM[1]) : null};
+  return {low, high, times, maxPerKgDay: maxM? parseFloat(maxM[1]) : null, seg:t};
 }
 let DS = {q:'', row:null, mode:'child', weight:'', age:'', ageUnit:'year', prod:null};
 function dsNorm(t){ return String(t||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\w\u0600-\u06ff]+/g,' ').trim(); }
 function dsApls(ageYears){ return Math.round(2*(ageYears+4)*10)/10; }
+function dsAgeMonths(){
+  const a=parseFloat(DS.age);
+  if(!(a>0)) return null;
+  return DS.ageUnit==='month'? a : a*12;
+}
 function dsWeight(){
   const w=parseFloat(DS.weight);
   if(w>0) return {kg:w, est:false};
@@ -2051,7 +2082,8 @@ function dsResultHtml(row, who){
     return `<div class="empty-state">الجرعة مش متوفرة في المرجع (WHO Model Formulary for Children 2010) للمادة الفعالة: ${esc(row.active||'غير محددة')}</div>
       <div class="ds-ref">مفيش أي رقم من برّه المرجع.</div>`;
   }
-  const parsed=dsParseDose(who.dose);
+  const ageM = DS.mode==='child' ? dsAgeMonths() : null;
+  const parsed=dsParseDose(who.dose, ageM);
   let body='';
   if(DS.mode==='adult'){
     const adult=/adult/i.test(who.dose);
