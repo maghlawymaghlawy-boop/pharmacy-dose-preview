@@ -2318,10 +2318,10 @@ function dsCompAmountsHtml(row, items){
       </div>`;
   }
   // confirmed + amounts exist → coverage
-  let sum=0, cnt=0; const warns=[]; const lines=[];
+  let sum=0, cnt=0; const warns=[]; const lines=[]; const highDose=[]; let pctTxt='';
   for(const x of items){
     const c=saved[x.b]; if(!c) continue;
-    const amtRaw=parseFloat(c.v); const u=c.u||'mg';
+    const amtRaw=parseFloat(c.v); const uRaw=c.u||'mg'; const u=String(uRaw).toLowerCase();
     const amt = x.f? Math.round(amtRaw*x.f*10)/10 : amtRaw;
     let pct=null, refTxt='';
     if(x.s){
@@ -2337,11 +2337,16 @@ function dsCompAmountsHtml(row, items){
         if(ul){ const uv=dsNumOf(ul[1]), uu=dsUnitOf(ul[1]); const am2=dsMass(a,au), um=dsMass(uv,uu); if(am2!==null&&um&&am2>um) warns.push(`تحذير: ${x.s.name||x.b} أعلى من الحد الآمن (${ul[1]})`); }
       }
     }
-    if(pct!==null){ sum+=pct; cnt++; if(pct<10) warns.push(`${x.s? (x.s.name||x.b): x.b}: ${pct}% فقط من الاحتياج اليومي`); }
+    if(pct!==null){
+      if(pct<=300){ sum+=pct; cnt++; }
+      else highDose.push(`${nmAr}: ${pct}% من الاحتياج (جرعة أعلى من RDA بكتير)`);
+      if(pct<10) warns.push(`${x.s? (x.s.name||x.b): x.b}: ${pct}% فقط من الاحتياج اليومي`);
+      if(pct>999) pctTxt='>999%'; else pctTxt=pct+'%';
+    }
     const nm=x.el||x.b;
     const nmAr=({calcium:'كالسيوم',magnesium:'ماغنيسيوم',zinc:'زنك',iron:'حديد',potassium:'بوتاسيوم',sodium:'صوديوم','vitamin d':'فيتامين د','vitamin c':'فيتامين ج','vitamin b12':'فيتامين ب12','folic acid':'فوليك أسيد'})[nm]||nm;
-    const saltTxt = x.f? ` (${esc(x.b)} ${esc(String(amtRaw))} ${esc(u)})` : '';
-    lines.push(`<div class="dg-kv"><span dir="ltr">${esc(nmAr)}</span><b dir="ltr" style="unicode-bidi:isolate;">${esc(String(amt))} ${esc(u)}${pct!==null? ' · '+pct+'% من الاحتياج':''}${saltTxt}</b></div>`);
+    const saltTxt = x.f? ` (${esc(x.b)} ${esc(String(amtRaw))} ${esc(uRaw)})` : '';
+    lines.push(`<div class="dg-kv"><span dir="ltr">${esc(nmAr)}</span><b dir="ltr" style="unicode-bidi:isolate;">${esc(String(amt))} ${esc(u==='mcg'?'mcg':uRaw)}${pct!==null? ' · '+pctTxt+' من الاحتياج':''}${saltTxt}</b></div>`);
   }
   const avg=cnt? Math.round(sum/cnt) : null;
   const unknown=items.filter(x=>!x.s).map(x=>x.b);
@@ -2349,6 +2354,7 @@ function dsCompAmountsHtml(row, items){
     <div style="margin-top:6px;">${lines.join('')}</div>
     ${avg!==null? `<div class="ds-dose-big" style="margin-top:8px;">متوسط تغطية المكونات المعروفة ${avg}% <span style="font-size:12px;">(${cnt} مكونات)</span></div>`:''}
     ${unknown.length? `<div class="ds-hint">مش في المرجع (مش محسوب في المتوسط): ${esc(unknown.join(' · '))}</div>`:''}
+    ${highDose.length? `<div class="ds-hint">جرعات عالية (مش داخلة في المتوسط): ${esc(highDose.join(' · '))}</div>`:''}
     ${warns.length? `<div class="ds-ref" style="margin-top:6px;">${warns.map(w=>esc(w)).join('<br>')}</div>`:''}
     <div class="ds-hint">النسبة دي لكل مكوّن على حدة من الاحتياج اليومي حسب السن (NIH ODS) — والمتوسط لكل المكونات اللي كميةها معروفة. مش جرعة المنتج.</div>
     <button type="button" class="btn secondary small" id="dsAmtEdit" style="margin-top:6px;">تعديل التركيزات</button>`;
