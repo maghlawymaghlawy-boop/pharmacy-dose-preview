@@ -398,6 +398,7 @@
 <script src="who-dose.js?v=1"></script>
 <script src="ods-dose.js?v=1"></script>
 <script src="who-adult.js?v=2"></script>
+<script src="fda-dose.js?v=1"></script>
 <script>
 /* ================= SUPABASE & LOCAL SYNC CONFIG ================= */
 const PREVIEW_MODE = true;
@@ -1963,12 +1964,45 @@ const DS_SUPP_ALIAS={'vitamin b12':'vitamin b12','b12':'vitamin b12','cyanocobal
  'selenium':'selenium','copper':'copper'};
 function dsAdultFor(active){
   const D=window.WHO_ADULT||{};
+  const F=window.FDA_DOSE||{};
   for(const b of dsBaseActives(active)){
     const k=DS_SYN[b]||b;
     if(D[k]) return D[k];
     if(D[b]) return D[b];
+    if(F[k] && F[k].adult) return F[k].adult;
+    if(F[b] && F[b].adult) return F[b].adult;
   }
   return null;
+}
+function dsDoseSrcHtml(d){
+  const link='https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid='+encodeURIComponent(d.setid||'');
+  if(d.src==='openFDA') return `الجرعة منقولة من ملصق الدواء على DailyMed/openFDA${d.brand? ' — '+esc(d.brand):''}${d.effective? ' (تحديث '+esc(d.effective)+')':''} · <a href="${link}" target="_blank" rel="noopener">افتح الملصق</a>`;
+  return `الجرعة منقولة من WHO Model Formulary 2008 — صفحة ${d.page} · <a href="${(window.WHO_ADULT_SRC||{}).url||''}" target="_blank" rel="noopener">افتح المرجع (PDF)</a>`;
+}
+function dsBandHtml(row, fdc){
+  const w=dsWeight();
+  const ageY = DS.ageUnit==='month' ? (parseFloat(DS.age)||0)/12 : (parseFloat(DS.age)||0);
+  const head=`<div class="ds-dose-big" style="font-size:17px;">جرعة الأطفال حسب الوزن</div>`;
+  if(ageY>0 && ageY<fdc.minAgeYears) return head+`<div class="empty-state">الملصق بيقول إن الجرعة مش معتمدة تحت ${fdc.minAgeYears} سنة للمادة دي.</div>`;
+  const src=`<button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
+    <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
+      <div class="ds-src">${dsDoseSrcHtml(fdc)}</div>
+      <div class="ds-quote">${esc(fdc.text||'')}</div>
+      <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>
+    </div>`;
+  if(!w.kg) return head+`<div class="empty-state">اكتب الوزن عشان نختار نطاق الوزن الصح من جدول الملصق.</div>${src}`;
+  const kg=w.kg;
+  let band=null;
+  for(const b of fdc.bands){ if(kg>=b.min && (b.max===null||kg<=b.max)){ band=b; break; } }
+  if(!band) return head+`<div class="empty-state">الوزن ${kg} كجم برّه نطاقات جدول الملصق (${fdc.bands[0].min} كجم وأكثر).</div>${src}`;
+  const range = band.max===null? `أكثر من ${band.min} كجم` : `${band.min}–${band.max} كجم`;
+  return `${head}
+    <div class="dg-kv"><span>الوزن المستخدم</span><b>${kg} كجم ${w.est?'<span class="dg-diff">تقديري من السن</span>':''}</b></div>
+    <div class="dg-kv"><span>نطاق الوزن في الملصق</span><b dir="ltr" style="unicode-bidi:isolate;">${range}</b></div>
+    <div class="ds-dose-big" style="margin-top:6px;">${band.start} <span>جرعة البداية مرة يوميًا</span></div>
+    <div class="dg-kv"><span>أقصى جرعة</span><b dir="ltr" style="unicode-bidi:isolate;">${band.maxd}</b></div>
+    ${fdc.conc? `<div class="ds-hint">تركيز الشراب ${esc(fdc.conc)} — الجرعة بالمل من جدول الملصق حسب الوزن (مش حساب مجم/كجم).</div>`:''}
+    ${src}`;
 }
 function dsSuppFor(active){
   const D=window.ODS_DOSE||{};
@@ -2184,18 +2218,26 @@ function dsResultHtml(row, who){
     const ad=dsAdultFor(row.active);
     if(!ad) return `<div class="empty-state">مفيش جرعة للكبار في المصادر للمادة: ${esc(row.active||'')}</div>
       <div class="ds-ref">ممنوع نعرض جرعة الأطفال على الكبار.</div>`;
-    const seg=String(ad.dose).match(/(ADULT[^;]*?(?:;|$))/i);
+    const seg=ad.src==='openFDA' ? null : String(ad.dose).match(/(ADULT[^;]*?(?:;|$))/i);
     return `<div class="ds-dose-big" style="font-size:17px;">جرعة الكبار</div>
       <div class="ds-quote" style="margin-top:6px;">${esc(seg? seg[1] : ad.dose.slice(0,300))}</div>
       <button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
       <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
-        <div class="ds-src">الجرعة منقولة من WHO Model Formulary 2008 — صفحة ${ad.page} · <a href="${(window.WHO_ADULT_SRC||{}).url||''}" target="_blank" rel="noopener">افتح المرجع (PDF)</a></div>
+        <div class="ds-src">${dsDoseSrcHtml(ad)}</div>
         <div class="ds-quote">${esc(ad.dose)}</div>
         <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>
       </div>`;
   }
   const supp=dsSuppFor(row.active);
   if(supp) return dsSuppHtml(row, supp);
+  try{
+    const F=window.FDA_DOSE||{};
+    for(const b of dsBaseActives(row.active)){
+      const k=DS_SYN[b]||b;
+      const f=(F[k]&&F[k].child)||(F[b]&&F[b].child);
+      if(f) return dsBandHtml(row, f);
+    }
+  }catch(e){}
   const topical=/كريم|مرهم|جل|لوشن|شامبو|غسول|صابون|مرطب/.test(String(row.form||''));
   if(!who){
     if(topical) return `<div class="empty-state">المستحضر ده موضعي/تجميلي (${esc(row.form||'')}) — مفيش جرعة فموية ليه.</div>
