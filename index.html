@@ -2208,6 +2208,9 @@ function dsAgePick(rows){
   return rows[Math.min(idx, rows.length-1)];
 }
 const DS_AMT_KEY='ds_comp_amounts_v1';
+const DS_AMT_URL='https://bgcttovuwvmrjfufqinv.supabase.co/rest/v1/';
+const DS_AMT_PK='sb_publishable_yy0_ZA7bnwENS6BHO6oaIQ_CMVriKnb';
+function dsAmtHeaders(prefer){ return {'apikey':DS_AMT_PK,'Authorization':'Bearer '+DS_AMT_PK,'Content-Type':'application/json','Prefer':prefer||'return=representation'}; }
 const DS_AMT_MEM={};
 function dsAmtAll(){ try{ return JSON.parse(localStorage.getItem(DS_AMT_KEY)||'{}')||{}; }catch(e){ return {}; } }
 function dsAmtKeyOf(row){ return String(row.en||'').trim().toLowerCase()+'#'+String(row.st||'').trim().toLowerCase(); }
@@ -2218,7 +2221,7 @@ function dsAmtConfirm(row){ try{ sessionStorage.setItem('ds_conf_'+dsAmtKeyOf(ro
 async function dsAmtSyncDown(row){
   try{
     const key=dsAmtKeyOf(row);
-    const res=await fetch(SUPABASE_URL+'drug_amounts?drug_key=eq.'+encodeURIComponent(key)+'&select=amounts',{headers:sbHeaders()});
+    const res=await fetch(DS_AMT_URL+'drug_amounts?drug_key=eq.'+encodeURIComponent(key)+'&select=amounts',{headers:dsAmtHeaders()});
     if(!res.ok) return false;
     const rows=await res.json();
     if(rows&&rows[0]&&rows[0].amounts){
@@ -2232,7 +2235,7 @@ async function dsAmtSyncDown(row){
 }
 async function dsAmtPush(row,obj){
   try{
-    const res=await fetch(SUPABASE_URL+'drug_amounts',{method:'POST',headers:sbHeaders('return=representation,resolution=merge-duplicates'),body:JSON.stringify([{drug_key:dsAmtKeyOf(row),amounts:obj}])});
+    const res=await fetch(DS_AMT_URL+'drug_amounts',{method:'POST',headers:dsAmtHeaders('return=representation,resolution=merge-duplicates'),body:JSON.stringify([{drug_key:dsAmtKeyOf(row),amounts:obj}])});
     return res.ok;
   }catch(e){ return false; }
 }
