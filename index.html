@@ -2414,14 +2414,14 @@ function dsComboHtml(row){
     if(comp && comp.liquid){
       const perMl=comp.base/5;
       const mlo=Math.round((loD/perMl)*10)/10, mhi=Math.round((hiD/perMl)*10)/10;
-      volHtml=`<div class="ds-ml">${mlo===mhi? mlo : mlo+' – '+mhi} مل لكل جرعة <span>(التركيز ${comp.base} مجم ${esc(combo.base)} في 5 مل)</span></div>`;
+      volHtml=`<div class="ds-ml">${mlo===mhi? mlo : mlo+' – '+mhi} مل · ${t} مرات يوميًا <span>(التركيز ${comp.base} مجم ${esc(combo.base)} في 5 مل)</span></div><div class="ds-hint">الإجمالي: ${Math.round(lo*5/comp.base*10)/10}–${Math.round(hi*5/comp.base*10)/10} مل في اليوم</div>`;
     } else if(comp){
       volHtml=`<div class="ds-hint">الجرعة بالوحدة: ${Math.round(loD)}–${Math.round(hiD)} مجم ${esc(combo.base)} — قارنها بتركيز العلبة.</div>`;
     } else {
       const savedC=dsAmtGet(row)||{}; const cObj=savedC['__baseconc']||null; const conc=cObj? parseFloat(cObj.v):null;
       if(conc){
         const mlo=Math.round((loD*5/conc)*10)/10, mhi=Math.round((hiD*5/conc)*10)/10;
-        volHtml=`<div class="ds-ml">${mlo===mhi? mlo : mlo+' – '+mhi} مل لكل جرعة <span>(التركيز ${esc(String(conc))} مجم ${esc(combo.base)} في 5 مل)</span></div>`;
+        volHtml=`<div class="ds-ml">${mlo===mhi? mlo : mlo+' – '+mhi} مل · ${t} مرات يوميًا <span>(التركيز ${esc(String(conc))} مجم ${esc(combo.base)} في 5 مل)</span></div>`;
       } else {
         volHtml=`<div class="ds-hint">تركيز ${esc(combo.baseAr)} مش مسجل في الكارت — اكتبه من العلبة:</div>
           <div style="display:flex;gap:6px;align-items:center;margin-top:6px;">
@@ -2469,7 +2469,7 @@ function dsComboHtml(row){
   if(comp && comp.liquid){
     const mgPerMl = comp.base/5;
     const ml = Math.round((mgPerDose/mgPerMl)*10)/10;
-    volHtml=`<div class="ds-ml">${ml} مل لكل جرعة <span>(التركيز ${comp.base} مجم ${esc(combo.base)} في 5 مل)</span></div>`;
+    volHtml=`<div class="ds-ml">${ml} مل · ${times} مرات يوميًا <span>(التركيز ${comp.base} مجم ${esc(combo.base)} في 5 مل)</span></div>`;
   } else if(comp && !comp.liquid){
     volHtml=`<div class="ds-hint">الجرعة بالقرص/الكيس: ${comp.base} مجم ${esc(combo.base)} في الوحدة — قارنها بالتركيز المكتوب على العلبة.</div>`;
   } else {
@@ -2478,7 +2478,7 @@ function dsComboHtml(row){
     const conc=cObj? parseFloat(cObj.v):null;
     if(conc){
       const ml=Math.round((mgPerDose*5/conc)*10)/10;
-      volHtml=`<div class="ds-ml">${ml} مل لكل جرعة <span>(التركيز ${esc(String(conc))} مجم ${esc(combo.base)} في 5 مل)</span></div>`;
+      volHtml=`<div class="ds-ml">${ml} مل · ${times} مرات يوميًا <span>(التركيز ${esc(String(conc))} مجم ${esc(combo.base)} في 5 مل)</span></div>`;
     } else {
       volHtml=`<div class="ds-hint">تركيز ${esc(combo.baseAr)} مش مسجل في الكارت — اكتبه من العلبة:</div>
         <div style="display:flex;gap:6px;align-items:center;margin-top:6px;">
@@ -2653,6 +2653,12 @@ function dsNonOralForm(row){
   return null;
 }
 function dsResultHtml(row, who){
+  if(DS.mode==='child'){
+    const _iss=dsFormAgeIssue(row, dsAgeMonths());
+    if(_iss) return `<div class="ds-dose-big" style="font-size:17px;">الجرعة</div>
+      <div class="empty-state">غير مناسب لهذا السن</div>
+      <div class="ds-ref">${esc(_iss)}</div>`;
+  }
   const _no=dsNonOralForm(row);
   if(_no){
     const _lab = DS.mode==='adult'? 'جرعة الكبار':'جرعة الأطفال';
@@ -2701,12 +2707,6 @@ function dsResultHtml(row, who){
       <div class="ds-ref">مفيش أي رقم من برّه المرجع.</div>`;
   }
   const ageM = DS.mode==='child' ? dsAgeMonths() : null;
-  if(DS.mode==='child'){
-    const issue=dsFormAgeIssue(row, ageM);
-    if(issue) return `<div class="ds-dose-big" style="font-size:17px;">الجرعة</div>
-      <div class="empty-state">غير مناسب لهذا السن</div>
-      <div class="ds-ref">${esc(issue)}</div>`;
-  }
   const cfgC = dsChildCfg(row.active)||{};
   const formTxt=String(row.form||'');
   const injectableF=/أمبول|امبول|فيال|حقن|وريد|عضل|infusion|injection|vial|ampoule/i.test(formTxt);
