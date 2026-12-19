@@ -422,6 +422,7 @@ function paSyncError(what, detail){
 }
 
 function paShowSyncProblem(message){
+  if(typeof PREVIEW_MODE!=='undefined' && PREVIEW_MODE) return;
   let bar = document.getElementById('paSyncBar');
   if(!bar){
     bar = document.createElement('div');
