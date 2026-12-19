@@ -386,6 +386,7 @@
     </div>
     <button class="night-mode-btn" id="nightModeToggle" title="تبديل الوضع الليلي">🌙 <span id="nightModeText">ليلي</span></button>
   </header>
+  <div id="pvNote" style="background:#EAF2EE;color:#20614C;font-size:11.5px;font-weight:700;text-align:center;padding:6px 10px;">نسخة معاينة لحاسبة الجرعات — مفيش اتصال بداتا الموقع الحقيقية</div>
   <div class="acc">
     <aside class="rail" id="tabsNav"></aside>
     <main id="tabContent"></main>
@@ -2905,7 +2906,7 @@ async function initApp(){
   }catch(e){
     renderActiveTab();
   }
-  if(paReadingFromDevice){
+  if(paReadingFromDevice && !(typeof PREVIEW_MODE !== 'undefined' && PREVIEW_MODE)){
     paShowSyncProblem('مش قادر أوصل للسيرفر دلوقتي، بتشوف نسخة محفوظة على الجهاز. اضغط تحديث لما النت يرجع.');
   }
 }
