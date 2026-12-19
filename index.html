@@ -2259,14 +2259,14 @@ function dsCompAmountsHtml(row, items){
       </div>`;
     }).join('');
     return `<div class="ds-dose-big" style="font-size:15px;">تركيزات المواد الفعالة</div>
-      <div class="ds-hint">اكتب كمية كل مادة في الصنف (من النشرة أو العلبة). بتتحفظ على الجهاز ده وتفضل موجودة بعد إعادة التحميل.</div>
+      <div class="ds-hint">اكتب كمية كل مادة في الصنف (من النشرة أو العلبة). بتتحفظ على السيرفر وتظهر على كل الأجهزة.</div>
       <div style="margin-top:6px;">${fields}</div>
       <button type="button" class="btn small" id="dsAmtSave" style="margin-top:6px;">حفظ التركيزات</button>
       <div class="ds-hint" style="margin-top:6px;">مفيش حساب جرعة قبل ما التركيزات تتحفظ وتتراجع.</div>`;
   }
   if(!confirmed){
     return `<div class="ds-dose-big" style="font-size:15px;">راجع تركيزات المواد الفعالة قبل حساب الجرعة</div>
-      <div class="ds-hint">التركيزات دي اللي إدخلتها قبل كده، وبتتحفظ على الجهاز.</div>
+      <div class="ds-hint">التركيزات دي محفوظة على السيرفر، ومتاحة على كل الأجهزة.</div>
       <div style="margin-top:6px;">${items.map(x=>{const c=saved[x.b]; return c? `<div class="dg-kv"><span dir="ltr">${esc(x.b)}</span><b dir="ltr" style="unicode-bidi:isolate;">${esc(String(c.v))} ${esc(c.u||'mg')}</b></div>`:'';}).join('')}</div>
       <div style="display:flex;gap:8px;margin-top:8px;">
         <button type="button" class="btn small" id="dsAmtOk">تمام</button>
@@ -2343,7 +2343,7 @@ function dsWireAmt(){
     });
     if(!Object.keys(obj).length) return;
     dsAmtSet(DS.row, obj); DS.amtEdit=false; dsAmtConfirm(DS.row); dsUpdate();
-    dsAmtPush(DS.row, obj).then(ok=>{ if(!ok){ const b=document.getElementById('dsResult'); if(b){ const n=document.createElement('div'); n.className='ds-ref'; n.style.marginTop='6px'; n.textContent='اتحفظت على الجهاز ده — قاعدة البيانات المشتركة لسه مش متاحة.'; b.appendChild(n);} } });
+    dsAmtPush(DS.row, obj).then(ok=>{ if(!ok){ const b=document.getElementById('dsResult'); if(b){ const n=document.createElement('div'); n.className='ds-ref'; n.style.marginTop='6px'; n.textContent='مش اتحفظت على السيرفر — جرّب تاني.'; b.appendChild(n);} } });
   };
   const ok=box.querySelector('#dsAmtOk');
   if(ok) ok.onclick=()=>{ dsAmtConfirm(DS.row); DS.amtEdit=false; dsUpdate(); };
@@ -2355,7 +2355,7 @@ function dsWireAmt(){
     if(!(v>0)) return;
     const cur=dsAmtGet(DS.row)||{}; cur['__conc']={v:v,u:'mg/ml'};
     dsAmtSet(DS.row, cur); dsAmtConfirm(DS.row); dsUpdate();
-    dsAmtPush(DS.row, cur).then(ok=>{ if(!ok){ const b=document.getElementById('dsResult'); if(b){ const n=document.createElement('div'); n.className='ds-ref'; n.style.marginTop='6px'; n.textContent='اتحفظ على الجهاز ده — قاعدة البيانات المشتركة مش متاحة دلوقتي.'; b.appendChild(n);} } });
+    dsAmtPush(DS.row, cur).then(ok=>{ if(!ok){ const b=document.getElementById('dsResult'); if(b){ const n=document.createElement('div'); n.className='ds-ref'; n.style.marginTop='6px'; n.textContent='مش اتحفظ على السيرفر — جرّب تاني.'; b.appendChild(n);} } });
   };
 }
 function dsResultHtml(row, who){
