@@ -2108,7 +2108,9 @@ function dsResultHtml(row, who){
     }
   }
   return `${body}
-    <div class="ds-src">الجرعة منقولة من WHO Model Formulary for Children 2010 — صفحة ${who.page} · <a href="${WHO_PDF}" target="_blank" rel="noopener">افتح المرجع (PDF)</a></div>
+    <div class="ds-src">${who.src==='openFDA'
+      ? `الجرعة منقولة من ملصق الدواء على DailyMed/openFDA · <a href="${esc(who.link||'')}" target="_blank" rel="noopener">افتح الملصق</a>`
+      : `الجرعة منقولة من WHO Model Formulary for Children 2010 — صفحة ${who.page} · <a href="${WHO_PDF}" target="_blank" rel="noopener">افتح المرجع (PDF)</a>`}</div>
     <div class="ds-quote">${esc(who.dose)}</div>
     <div class="dg-use-foot" style="margin-top:8px;"><span class="dg-src">حساب آلي — راجع النشرة</span></div>`;
 }
