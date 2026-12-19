@@ -2166,7 +2166,7 @@ function dsRender(){
     inp.addEventListener('input', ()=>{ DS.q=inp.value; clearTimeout(window.__dsT); window.__dsT=setTimeout(dsRenderList,120); });
     inp.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); } });
   }
-  root.querySelectorAll('.ds-chip').forEach(b=> b.onclick=()=>{ const i=Number(b.dataset.i); const r=DG_ROWS[i]; DS.row={i, en:r[0], ar:r[1], active:r[3], form:r[4], st:r[5]}; DS.prod=null; dsRender(); });
+  root.querySelectorAll('.ds-chip').forEach(b=> b.onclick=()=>{ const i=Number(b.dataset.i); const r=DG_ROWS[i]; DS.row={i, en:r[0], ar:r[1], active:r[3], form:r[4], st:r[5]}; DS.prod=null; dsRender(); dsAmtSyncDown(DS.row).then(ok=>{ if(ok) dsUpdate(); }); });
   root.querySelectorAll('.ds-seg button').forEach(b=> b.onclick=()=>{ DS.mode=b.dataset.mode; dsRender(); });
   const w=root.querySelector('#dsWeight'); if(w) w.oninput=()=>{ DS.weight=w.value; dsUpdate(); };
   const a=root.querySelector('#dsAge'); if(a) a.oninput=()=>{ DS.age=a.value; dsUpdate(); };
@@ -2186,7 +2186,7 @@ function dsRenderList(){
 function dsUpdate(){
   const box=document.getElementById('dsResult'); if(!box||!DS.row) return;
   box.innerHTML=dsResultHtml(DS.row, dsWhoFor(DS.row.active));
-  dsWireProd(); dsWireSrc();
+  dsWireProd(); dsWireSrc(); dsWireAmt();
 }
 function dsAgePick(rows){
   if(!rows||!rows.length) return null;
@@ -2196,6 +2196,97 @@ function dsAgePick(rows){
   if(y<0.5) idx=0; else if(y<1) idx=1; else if(y<4) idx=2; else if(y<9) idx=3; else if(y<14) idx=4; else if(y<19) idx=5; else idx=6;
   return rows[Math.min(idx, rows.length-1)];
 }
+const DS_AMT_KEY='ds_comp_amounts_v1';
+function dsAmtAll(){ try{ return JSON.parse(localStorage.getItem(DS_AMT_KEY)||'{}')||{}; }catch(e){ return {}; } }
+function dsAmtKeyOf(row){ return String(row.en||'').trim().toLowerCase()+'#'+String(row.st||'').trim().toLowerCase(); }
+function dsAmtGet(row){ const a=dsAmtAll(); return a[dsAmtKeyOf(row)]||null; }
+function dsAmtSet(row,obj){ const a=dsAmtAll(); a[dsAmtKeyOf(row)]=obj; try{ localStorage.setItem(DS_AMT_KEY,JSON.stringify(a)); }catch(e){} }
+function dsAmtConfirmed(row){ try{ return sessionStorage.getItem('ds_conf_'+dsAmtKeyOf(row))==='1'; }catch(e){ return false; } }
+function dsAmtConfirm(row){ try{ sessionStorage.setItem('ds_conf_'+dsAmtKeyOf(row),'1'); }catch(e){} }
+async function dsAmtSyncDown(row){
+  try{
+    const key=dsAmtKeyOf(row);
+    const res=await fetch(SUPABASE_URL+'drug_amounts?drug_key=eq.'+encodeURIComponent(key)+'&select=amounts',{headers:sbHeaders()});
+    if(!res.ok) return false;
+    const rows=await res.json();
+    if(rows&&rows[0]&&rows[0].amounts){
+      const a=dsAmtAll(); a[key]=rows[0].amounts;
+      try{ localStorage.setItem(DS_AMT_KEY,JSON.stringify(a)); }catch(e){}
+      return true;
+    }
+    return true;
+  }catch(e){ return false; }
+}
+async function dsAmtPush(row,obj){
+  try{
+    const res=await fetch(SUPABASE_URL+'drug_amounts',{method:'POST',headers:sbHeaders('return=representation,resolution=merge-duplicates'),body:JSON.stringify([{drug_key:dsAmtKeyOf(row),amounts:obj}])});
+    return res.ok;
+  }catch(e){ return false; }
+}
+function dsUnitOf(v){ const m=String(v||'').match(/(mcg|µg|mg|g|iu)\b/i); return m? m[1].toLowerCase().replace('µg','mcg') : ''; }
+function dsNumOf(v){ const m=String(v||'').replace(/,/g,'').match(/([\d.]+)/); return m? parseFloat(m[1]) : null; }
+function dsMass(v,u){ if(u==='g') return v*1000; if(u==='mg') return v; if(u==='mcg') return v/1000; return null; }
+function dsCompAmountsHtml(row, items){
+  const saved=dsAmtGet(row)||{};
+  const editing=DS.amtEdit===true;
+  const confirmed=dsAmtConfirmed(row);
+  const has=Object.keys(saved).length>0;
+  if(!has || editing){
+    const fields=items.map(x=>{
+      const cur=saved[x.b]||{};
+      return `<div class="ds-amt-row" style="display:flex;gap:6px;align-items:center;margin:6px 0;">
+        <span dir="ltr" style="flex:1;font-size:12.5px;">${esc(x.b)}</span>
+        <input class="ds-amt-in" data-b="${esc(x.b)}" type="number" inputmode="decimal" min="0" step="0.01" value="${cur.v!==undefined?esc(String(cur.v)):''}" placeholder="0" style="width:80px;">
+        <select class="ds-amt-un" data-b="${esc(x.b)}" style="width:70px;">
+          ${['mg','mcg','IU','g'].map(u=>`<option value="${u}"${((cur.u||'mg')===u)?' selected':''}>${u}</option>`).join('')}
+        </select>
+      </div>`;
+    }).join('');
+    return `<div class="ds-dose-big" style="font-size:15px;">تركيزات المواد الفعالة</div>
+      <div class="ds-hint">اكتب كمية كل مادة في الصنف (من النشرة أو العلبة). بتتحفظ على الجهاز ده وتفضل موجودة بعد إعادة التحميل.</div>
+      <div style="margin-top:6px;">${fields}</div>
+      <button type="button" class="btn small" id="dsAmtSave" style="margin-top:6px;">حفظ التركيزات</button>
+      <div class="ds-hint" style="margin-top:6px;">مفيش حساب جرعة قبل ما التركيزات تتحفظ وتتراجع.</div>`;
+  }
+  if(!confirmed){
+    return `<div class="ds-dose-big" style="font-size:15px;">راجع تركيزات المواد الفعالة قبل حساب الجرعة</div>
+      <div class="ds-hint">التركيزات دي اللي إدخلتها قبل كده، وبتتحفظ على الجهاز.</div>
+      <div style="margin-top:6px;">${items.map(x=>{const c=saved[x.b]; return c? `<div class="dg-kv"><span dir="ltr">${esc(x.b)}</span><b dir="ltr" style="unicode-bidi:isolate;">${esc(String(c.v))} ${esc(c.u||'mg')}</b></div>`:'';}).join('')}</div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button type="button" class="btn small" id="dsAmtOk">تمام</button>
+        <button type="button" class="btn secondary small" id="dsAmtEdit">تعديل التركيزات</button>
+      </div>`;
+  }
+  // confirmed + amounts exist → coverage
+  let sum=0, cnt=0; const warns=[]; const lines=[];
+  for(const x of items){
+    const c=saved[x.b]; if(!c) continue;
+    const amt=parseFloat(c.v); const u=c.u||'mg';
+    let pct=null, refTxt='';
+    if(x.s){
+      const rec=dsAgePick(x.s.rec);
+      if(rec){
+        refTxt=rec[1];
+        const rv=dsNumOf(rec[1]), ru=dsUnitOf(rec[1]);
+        let a=amt, au=u;
+        if(au==='iu' && ru==='mcg'){ if(/vitamin d/i.test(x.s.name||'')) { a=amt/40; au='mcg'; } else if(/vitamin a/i.test(x.s.name||'')) { a=amt/3.33; au='mcg'; } }
+        if(au==='iu' || ru==='iu'){ pct=null; }
+        else { const am=dsMass(a,au), rm=dsMass(rv,ru); if(am!==null&&rm){ pct=Math.round(am/rm*100); } }
+        const ul=dsAgePick(x.s.ul||[]);
+        if(ul){ const uv=dsNumOf(ul[1]), uu=dsUnitOf(ul[1]); const am2=dsMass(a,au), um=dsMass(uv,uu); if(am2!==null&&um&&am2>um) warns.push(`تحذير: ${x.s.name||x.b} أعلى من الحد الآمن (${ul[1]})`); }
+      }
+    }
+    if(pct!==null){ sum+=pct; cnt++; if(pct<10) warns.push(`${x.s? (x.s.name||x.b): x.b}: ${pct}% فقط من الاحتياج اليومي`); }
+    lines.push(`<div class="dg-kv"><span dir="ltr">${esc(x.s? (x.s.name||x.b): x.b)}</span><b dir="ltr" style="unicode-bidi:isolate;">${esc(String(c.v))} ${esc(u)}${pct!==null? ' · '+pct+'% من RDA':''}${refTxt? ' (RDA '+esc(refTxt)+')':''}</b></div>`);
+  }
+  const avg=cnt? Math.round(sum/cnt) : null;
+  return `<div class="ds-dose-big" style="font-size:15px;">تركيزات المواد الفعالة</div>
+    <div style="margin-top:6px;">${lines.join('')}</div>
+    ${avg!==null? `<div class="ds-dose-big" style="margin-top:8px;">متوسط التغطية ${avg}%</div>`:''}
+    ${warns.length? `<div class="ds-ref" style="margin-top:6px;">${warns.map(w=>esc(w)).join('<br>')}</div>`:''}
+    <div class="ds-hint">النسبة دي لكل مكوّن على حدة من الاحتياج اليومي حسب السن (NIH ODS) — والمتوسط لكل المكونات اللي كميةها معروفة. مش جرعة المنتج.</div>
+    <button type="button" class="btn secondary small" id="dsAmtEdit" style="margin-top:6px;">تعديل التركيزات</button>`;
+}
 function dsCompoundHtml(row){
   const bases=dsBaseActives(row.active);
   const D=window.ODS_DOSE||{};
@@ -2203,6 +2294,8 @@ function dsCompoundHtml(row){
   const suppN=items.filter(x=>x.s).length;
   const head=`<div class="ds-dose-big" style="font-size:15px;">منتج مركّب — الجرعات دي لكل مكوّن على حدة، مش جرعة المنتج.</div>`;
   if(suppN>=2){
+    const saved=dsAmtGet(row);
+    const amountsBlock=dsCompAmountsHtml(row, items);
     const lines=items.map(x=>{
       if(!x.s) return `<div class="dg-kv"><span dir="ltr">${esc(x.b)}</span><b style="color:#8a6d3b;">مش في المرجع</b></div>`;
       const rec=dsAgePick(x.s.rec);
@@ -2211,6 +2304,7 @@ function dsCompoundHtml(row){
     const links=items.filter(x=>x.s).map(x=>`<a href="${esc(x.s.url)}" target="_blank" rel="noopener">${esc(x.s.name||x.b)}</a>`).join(' · ');
     return head + `<div style="margin-top:8px;">${lines}</div>
       <div class="ds-hint">الجرعات دي يومية موصى بها للشخص السليم حسب السن (RDA/AI) من NIH Office of Dietary Supplements — مش جرعة علاجية ومش جرعة المنتج.</div>
+      <div style="margin-top:10px;border-top:1px dashed var(--border);padding-top:8px;">${saved? amountsBlock : `<div class="ds-ref">التركيب مش مسجل — أدخل تركيزات المواد الفعالة.</div>`+amountsBlock}</div>
       <button type="button" class="ds-srcbtn" id="dsSrcBtn">${DS.srcOpen?'▾':'▸'} المرجع والنص الأصلي</button>
       <div class="ds-srcblock" id="dsSrcBlock" style="${DS.srcOpen?'':'display:none'}">
         <div class="ds-src">المصدر: NIH Office of Dietary Supplements · ${links}</div>
@@ -2219,6 +2313,26 @@ function dsCompoundHtml(row){
   }
   return head + `<div class="ds-ref">منتج مركّب — راجع النشرة.</div>
     <div class="ds-hint">المراجع اللي عندنا بتدي جرعة لكل مادة لوحدها؛ ممنوع نجمّع جرعات مكوّنات منتج مركّب أو نحسبها من دواء مشابه.</div>`;
+}
+function dsWireAmt(){
+  const box=document.getElementById('dsResult'); if(!box) return;
+  const sv=box.querySelector('#dsAmtSave');
+  if(sv) sv.onclick=()=>{
+    const obj={};
+    box.querySelectorAll('.ds-amt-in').forEach(inp=>{
+      const b=inp.dataset.b; const v=parseFloat(inp.value);
+      if(!(v>0)) return;
+      const sel=box.querySelector('.ds-amt-un[data-b="'+b.replace(/"/g,'\\"')+'"]');
+      obj[b]={v:v, u:(sel? sel.value : 'mg')};
+    });
+    if(!Object.keys(obj).length) return;
+    dsAmtSet(DS.row, obj); DS.amtEdit=false; dsAmtConfirm(DS.row); dsUpdate();
+    dsAmtPush(DS.row, obj).then(ok=>{ if(!ok){ const b=document.getElementById('dsResult'); if(b){ const n=document.createElement('div'); n.className='ds-ref'; n.style.marginTop='6px'; n.textContent='اتحفظت على الجهاز ده — قاعدة البيانات المشتركة لسه مش متاحة.'; b.appendChild(n);} } });
+  };
+  const ok=box.querySelector('#dsAmtOk');
+  if(ok) ok.onclick=()=>{ dsAmtConfirm(DS.row); DS.amtEdit=false; dsUpdate(); };
+  const ed=box.querySelector('#dsAmtEdit');
+  if(ed) ed.onclick=()=>{ DS.amtEdit=true; dsUpdate(); };
 }
 function dsResultHtml(row, who){
   if(dsBaseActives(row.active).length>1) return dsCompoundHtml(row);
