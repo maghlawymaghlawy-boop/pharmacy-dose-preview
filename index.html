@@ -1911,6 +1911,7 @@ function dsBaseActives(a){
     for(const seg of part.split(/[()\[\]]/)){
       const w=seg.replace(/[^a-z0-9\- ]/g,' ').split(/\s+/).filter(x=>x && !DS_SALT.has(x) && !/^(hydrochloride|hcl|sodium|potassium|calcium|magnesium|sulphate|sulfate|phosphate|succinate|fumarate|tartrate|citrate|maleate|besylate|mesylate|acetate|propionate|dipropionate|valerate|hydrate|anhydrous|gluconate|nitrate|carbonate|bicarbonate|lactate|oxide|chloride|bromide|iodide)$/.test(x));
       if(w.length){ const nm=w.join(' '); if(!out.includes(nm)) out.push(nm); }
+      else { const raw=seg.trim().split(/\s+/).filter(x=>x); if(raw.length){ const nm=raw[0]; if(!out.includes(nm)) out.push(nm); } }
     }
   }
   return out;
@@ -2158,8 +2159,7 @@ function dsCompoundHtml(row){
   const D=window.ODS_DOSE||{};
   const items=bases.map(b=>{ const k=DS_SUPP_ALIAS[b]||DS_SUPP_ALIAS[b.replace(/\s+/g,' ')]||b; return {b:b, s:(k&&D[k])?D[k]:null}; });
   const suppN=items.filter(x=>x.s).length;
-  const head=`<div class="ds-dose-big" style="font-size:17px;">منتج مركّب</div>
-    <div class="ds-hint" style="margin-top:6px;">منتج مركّب — الجرعات دي لكل مكوّن على حدة، مش جرعة المنتج.</div>`;
+  const head=`<div class="ds-dose-big" style="font-size:15px;">منتج مركّب — الجرعات دي لكل مكوّن على حدة، مش جرعة المنتج.</div>`;
   if(suppN>=2){
     const lines=items.map(x=>{
       if(!x.s) return `<div class="dg-kv"><span dir="ltr">${esc(x.b)}</span><b>مش في المرجع</b></div>`;
