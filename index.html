@@ -2044,7 +2044,11 @@ function dsLiquids(active){
     const rb=dsBaseActives(r[3]);
     if(!rb.length || !bases.some(b=>rb.includes(b))) continue;
     if(!/شراب|معلق|نقط|قطرة|محلول/.test(String(r[4]||''))) continue;
-    const st=String(r[5]||'');
+    let st=String(r[5]||'');
+    if(!/mg/i.test(st)||!/ml/i.test(st)){
+      const m2=String(r[0]||'').match(/(\d+(?:\.\d+)?)\s*mg\s*(?:\/\s*\d+(?:\.\d+)?\s*ml|\/\s*ml)/i);
+      if(m2) st=m2[0];
+    }
     if(!/mg/i.test(st)||!/ml/i.test(st)) continue;
     if(dsVolume(1,st)===null) continue;
     out.push({i, en:r[0], ar:r[1], st});
