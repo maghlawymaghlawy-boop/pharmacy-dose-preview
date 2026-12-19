@@ -9,7 +9,7 @@ window.DS_CHILD_QA={
   azithromycin:{capPerDose:1000, capPerDay:1000},
   ciprofloxacin:{capPerDose:750, capPerDay:1500},
   metronidazole:{capPerDose:400, capPerDay:1200},
-  ranitidine:{capPerDose:150, capPerDay:300},
+
   furosemide:{capPerDose:80, capPerDay:80},
   spironolactone:{capPerDay:100},
   ampicillin:{capPerDose:2000, capPerDay:12000},
