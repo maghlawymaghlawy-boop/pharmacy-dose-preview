@@ -2322,7 +2322,7 @@ function dsComboFor(active){
   return null;
 }
 function dsComboStrengthBase(combo, row){
-  const st=String(row.st||'').toLowerCase().replace(/\s+/g,'');
+  const st=(String(row.st||'')+' '+String(row.en||'')).toLowerCase().replace(/\s+/g,'');
   const isLiq=/شراب|معلق|نقط|قطرة|محلول|سائل/.test(String(row.form||''));
   const table=isLiq? (combo.liquid||[]) : (combo.solid||[]);
   for(const pair of table){
@@ -2383,7 +2383,20 @@ function dsComboHtml(row){
   } else if(comp && !comp.liquid){
     volHtml=`<div class="ds-hint">الجرعة بالقرص/الكيس: ${comp.base} مجم ${esc(combo.base)} في الوحدة — قارنها بالتركيز المكتوب على العلبة.</div>`;
   } else {
-    volHtml=`<div class="ds-hint">تركيز الصنف مش متعرّف من الكارت — راجع العلبة.</div>`;
+    const savedC=dsAmtGet(row)||{};
+    const cObj=savedC['__baseconc']||null;
+    const conc=cObj? parseFloat(cObj.v):null;
+    if(conc){
+      const ml=Math.round((mgPerDose/conc)*10)/10;
+      volHtml=`<div class="ds-ml">${ml} مل لكل جرعة <span>(التركيز ${esc(String(conc))} مجم ${esc(combo.base)} في 5 مل)</span></div>`;
+    } else {
+      volHtml=`<div class="ds-hint">تركيز ${esc(combo.baseAr)} مش مسجل في الكارت — اكتبه من العلبة:</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:6px;">
+          <input class="ds-baseconc-in" type="number" inputmode="decimal" min="0" step="0.01" placeholder="مثال 400" style="width:110px;">
+          <span style="font-size:12.5px;">مجم ${esc(combo.base)} في 5 مل</span>
+          <button type="button" class="btn small" id="dsBaseConcSave">حفظ التركيز</button>
+        </div>`;
+    }
   }
   return `<div class="ds-dose-big" style="font-size:17px;">جرعة الأطفال — ${esc(combo.baseAr)}</div>
     <div class="ds-dose-big">${Math.round(mgPerDose*10)/10} مجم <span>للجرعة</span></div>
@@ -2439,6 +2452,14 @@ function dsWireAmt(){
   if(ok) ok.onclick=()=>{ dsAmtConfirm(DS.row); DS.amtEdit=false; dsUpdate(); };
   const ed=box.querySelector('#dsAmtEdit');
   if(ed) ed.onclick=()=>{ DS.amtEdit=true; dsUpdate(); };
+  const bs=box.querySelector('#dsBaseConcSave');
+  if(bs) bs.onclick=()=>{
+    const inp=box.querySelector('.ds-baseconc-in'); const v=parseFloat(inp?inp.value:0);
+    if(!(v>0)) return;
+    const cur=dsAmtGet(DS.row)||{}; cur['__baseconc']={v:v,u:'mg/5ml'};
+    dsAmtSet(DS.row, cur); dsAmtConfirm(DS.row); dsUpdate();
+    dsAmtPush(DS.row, cur).then(ok=>{ if(!ok){ const b2=document.getElementById('dsResult'); if(b2){ const n=document.createElement('div'); n.className='ds-ref'; n.style.marginTop='6px'; n.textContent='مش اتحفظ على السيرفر — جرّب تاني.'; b2.appendChild(n);} } });
+  };
   const cs=box.querySelector('#dsConcSave');
   if(cs) cs.onclick=()=>{
     const inp=box.querySelector('.ds-conc-in'); const v=parseFloat(inp?inp.value:0);
