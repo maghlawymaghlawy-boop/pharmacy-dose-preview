@@ -2147,12 +2147,16 @@ function dsResultHtml(row, who){
 }
 function dsProductsHtml(row, mg){
   const prods=dsLiquids(row.active);
-  if(!prods.length) return `<div class="ds-hint" style="margin-top:8px;">مفيش شراب/معلق بالتركيز مسجل في الكاتالوج للمادة دي — الجرعة بالمجم فوق.</div>`;
-  const sel=DS.prod!==null? prods.find(p=>p.i===DS.prod):null;
+  if(!prods.length) return `<div class="ds-hint" style="margin-top:8px;">التركيز مش مسجل للصنف ده — مفيش أي شراب/معلق بالتركيز في الكاتالوج لنفس المادة.</div>`;
+  const selfIn = prods.some(p=>p.i===row.i);
+  let selIdx = (DS.prod!==null && prods.some(p=>p.i===DS.prod)) ? DS.prod : (selfIn ? row.i : prods[0].i);
+  const sel = prods.find(p=>p.i===selIdx);
+  const note = selfIn ? '' : `<div class="ds-hint" style="margin-top:6px;">التركيز مش مسجل للصنف ده — دي أقرب تركيزات متاحة لنفس المادة.</div>`;
   return `<div class="ds-prod">
     <div class="ds-prod-h">كام مل من الشراب الموجود عندنا</div>
-    <select id="dsProd"><option value="">اختار الصنف</option>
-      ${prods.map(p=>`<option value="${p.i}"${DS.prod===p.i?' selected':''}>${esc(p.en)} — ${esc(p.st)}</option>`).join('')}
+    ${note}
+    <select id="dsProd">
+      ${prods.map(p=>`<option value="${p.i}"${p.i===selIdx?' selected':''}>${esc(p.en)} — ${esc(p.st)}</option>`).join('')}
     </select>
     ${sel? `<div class="ds-ml">${dsVolume(mg, sel.st)} مل لكل جرعة <span>(التركيز ${esc(sel.st)})</span></div>`:''}
   </div>`;
