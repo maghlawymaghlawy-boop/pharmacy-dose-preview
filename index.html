@@ -398,7 +398,7 @@
 <script src="who-dose.js?v=1"></script>
 <script src="ods-dose.js?v=2"></script>
 <script src="who-adult.js?v=2"></script>
-<script src="child-qa.js?v=1"></script>
+<script src="child-qa.js?v=2"></script>
 <script src="fda-dose.js?v=3"></script>
 <script src="combo-dose.js?v=1"></script>
 <script>
@@ -2057,7 +2057,12 @@ function dsParseDose(text, ageMonths){
   const low = parseFloat(m[1]), high = m[2]? parseFloat(m[2]) : low;
   let times = null;
   const ev = t.match(/every\s+(\d+)(?:\s*[–\-]\s*(\d+))?\s*(hours|h)\b/i);
-  if(ev){ const a=parseInt(ev[1],10); const b=ev[2]?parseInt(ev[2],10):a; times = Math.max(1, Math.round(24/Math.max(a,b))); }
+  let intervalNote='';
+  if(ev){ const a=parseInt(ev[1],10); const b=ev[2]?parseInt(ev[2],10):a;
+    const lo=Math.min(a,b), hi=Math.max(a,b);
+    times = Math.max(1, Math.round(24/lo));
+    if(lo!==hi) intervalNote=`المرجع: كل ${lo}–${hi} ساعة — حسبنا على ${lo} ساعة (${times} جرعات).`;
+  }
   if(!times){
     const wd = t.match(/\b(once|twice|thrice|three\s+times|four\s+times)\s+(?:a\s+)?daily\b/i);
     if(wd){ const wm={'once':1,'twice':2,'thrice':3,'three times':3,'four times':4}; times=wm[wd[1].toLowerCase().replace(/\s+/g,' ')]||null; }
@@ -2069,7 +2074,7 @@ function dsParseDose(text, ageMonths){
   const maxM = t.match(/maximum daily dose is (\d+(?:\.\d+)?)\s*mg\/kg/i);
   const tail = t.slice(m.index, m.index+80);
   const perDay = /mg\/kg\s*\/\s*(?:day|24\s*hours)/i.test(tail) || /mg\/kg\/day/i.test(tail) || /mg\/kg\s+per day/i.test(tail) || /mg\/kg\s+daily\b/i.test(tail) || /mg\/kg\s+once\s+(?:a\s+)?day\b/i.test(tail);
-  return {low, high, times, perDay, maxPerKgDay: maxM? parseFloat(maxM[1]) : null, seg:t};
+  return {low, high, times, perDay, intervalNote, maxPerKgDay: maxM? parseFloat(maxM[1]) : null, seg:t};
 }
 let DS = {q:'', row:null, mode:'child', weight:'', age:'', ageUnit:'year', prod:null, srcOpen:false};
 function dsNorm(t){ return String(t||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\w\u0600-\u06ff]+/g,' ').trim(); }
@@ -2597,6 +2602,8 @@ function dsTextOnly(who, label){
 function dsNonOralForm(row){
   const f=String(row.form||''), n=String(row.en||'')+' '+String(row.ar||'');
   if(/فموي|oral|عن طريق الفم/i.test(f)) return null;
+  if(/محلول|لوشن|سبراي|سبراى|دهان|صبغة|topical|lotion|spray|solution/i.test(f)) return f;
+  if(!f.trim()){ const oralName=/شراب|معلق|أقراص|اقراص|كبسول|لبوس|suspension|syrup|tablet|capsule|oral/i.test(n); if(!oralName) return 'شكل غير محدد'; }
   if(/قطرة|نقط|لبوس|تحاميل|تحميلة|كريم|مرهم|جل|لوشن|شامبو|غسول|صابون|مرطب|بخاخ|سبراي/.test(f)) return f;
   if(/(eye|ear|ophthal|otic|nasal|rectal|vaginal|drop|ointment|cream|gel|lotion|shampoo)/i.test(f)) return f;
   if(/(قطرة|نقط|مرهم|كريم|لبوس)/.test(n) && /(عين|أذن|اذن|أنف|انف|شرجي)/.test(n)) return f||n;
@@ -2661,14 +2668,20 @@ function dsResultHtml(row, who){
     const pm=String(who.dose).match(/((?:Slow\s+)?(?:Deep\s+)?(?:IV infusion|IV or IM|IM or IV|IV|IM)\s*:[\s\S]*)$/i);
     if(pm) segTxt = dsSegment(pm[1], ageM) || pm[1];
   }
+  if(cfgC && cfgC.maxKg){
+    const _kg=dsWeight().kg;
+    if(_kg && _kg>cfgC.maxKg) return dsTextOnly(who, 'جرعة الأطفال') + `<div class="ds-ref">المرجع بيفرّق فوق ${cfgC.maxKg} كجم — ${esc(cfgC.warn||'راجع النشرة')}</div>`;
+  }
   if(cfgC){
     const segHasParenteral=/\bIV\b|\bIM\b|intravenous|intramuscular|infusion|injection/i.test(String(who.dose||''));
     if(nonOralF) return dsTextOnly(who, 'جرعة الأطفال') + `<div class="ds-ref">الشكل الصيدلي (${esc(formTxt)}) مش فموي — جرعة المرجع دي مش ليه. راجع النشرة.</div>`;
     if(injectableF && !segHasParenteral) return dsTextOnly(who, 'جرعة الأطفال') + `<div class="ds-ref">الشكل ده حقن، وجرعة المرجع فموية — مفيش حساب آلي. راجع النشرة.</div>`;
   }
   const parsed = ageGate? null : (dsDoseAmbiguous(segTxt) ? null : dsParseDose(segTxt, ageM));
+  const hasCapCfg = cfgC.capPerDose!=null||cfgC.capPerDay!=null||cfgC.capPerKgDay!=null||cfgC.capPerKgPerDose!=null;
   let body='';
   if(ageGate){ body=ageGate; }
+  else if(parsed && !hasCapCfg){ body=`<div class="ds-hint">المادة دي مش مستوفية شرط السقف المكتوب صراحة (قيمة + للجرعة/لليوم + الاستطباب + الفئة السنوية) — مفيش حساب آلي.</div><div class="ds-ref">راجع النص المنقول تحت ونشرة الصنف.</div>`; }
   else if(!parsed){
     body = `<div class="ds-hint">الجرعة في المرجع فيها أكتر من فئة سنية/وزنية أو مش بصيغة مجم/كجم واضحة — مفيش حساب آلي.</div>
       <div class="ds-ref">راجع النص المنقول تحت ونشرة الصنف قبل الحساب — مفيش رقم من غير مصدر واضح.</div>`;
@@ -2681,13 +2694,8 @@ function dsResultHtml(row, who){
       const lowTxt=parsed.low===parsed.high? String(parsed.low) : parsed.low+'–'+parsed.high;
       let lo=Math.round(parsed.low*w.kg*10)/10, hi=Math.round(parsed.high*w.kg*10)/10;
       let dayLo=Math.round(parsed.low*w.kg*(times||1)*10)/10, dayHi=Math.round(parsed.high*w.kg*(times||1)*10)/10;
-      let capDose = cfgC.capPerDose!=null? cfgC.capPerDose : null;
-      let capDay  = cfgC.capPerDay!=null? cfgC.capPerDay : null;
-      if(capDose==null && capDay==null){
-        const sc=dsSegCap(parsed.seg||segTxt||'');
-        if(!sc){ body=`<div class="ds-hint">المرجع مش ذاكر سقف الجرعة صراحة للمادة دي — مفيش حساب آلي.</div><div class="ds-ref">راجع النص المنقول تحت ونشرة الصنف.</div>`; }
-        else if(sc.perDay) capDay=sc.v; else capDose=sc.v;
-      }
+      const capDose = cfgC.capPerDose!=null? cfgC.capPerDose : null;
+      const capDay  = cfgC.capPerDay!=null? cfgC.capPerDay : null;
       let perDoseCap = capDose!=null? capDose : (capDay!=null? (times&&times>1? Math.round(capDay/times*10)/10 : capDay) : null);
       let perDayCap  = capDay!=null? capDay : (capDose!=null? capDose*(times||1) : null);
       if(cfgC.capPerKgDay!=null){ const kc=cfgC.capPerKgDay*w.kg; perDayCap = perDayCap!=null? Math.min(perDayCap,kc) : kc; }
@@ -2698,6 +2706,7 @@ function dsResultHtml(row, who){
       body = `<div class="ds-dose-big">${lo===hi? lo+' مجم' : lo+' – '+hi+' مجم'} <span>${perDay? 'في اليوم':'للجرعة'}</span></div>
         <div class="dg-kv"><span>الوزن المستخدم</span><b>${w.kg} كجم ${w.est?'<span class="dg-diff">تقديري من السن</span>':''}</b></div>
         <div class="ds-hint" style="font-size:13px;"><b>1)</b> الأساس بالوزن: ${lowTxt} مجم/كجم${perDay?'/يوم':'/جرعة'} × ${w.kg} كجم = <b>${lo===hi? lo : lo+'–'+hi} مجم${perDay?'/يوم':'/جرعة'}</b>${(!perDay&&times)? (dayLo===dayHi? ` = ${dayLo} مجم/يوم` : ` = ${dayLo}–${dayHi} مجم/يوم`):''}</div>
+        ${parsed.intervalNote? `<div class="ds-hint" style="font-size:12.5px;">${esc(parsed.intervalNote)}</div>`:''}
         ${(!perDay&&times)? `<div class="ds-hint" style="font-size:13px;"><b>2)</b> التقسيم: ${times} جرعات يوميًا = <b>${lo===hi? lo : lo+'–'+hi} مجم كل ${times===2?'12':(times===3?'8':Math.round(24/times))} ساعة</b></div>`:''}
         ${(perDoseCap!=null||perDayCap!=null)? `<div class="dg-kv"><span>${esc(cfgC.capLabel||'السقف من المرجع')}</span><b dir="ltr" style="unicode-bidi:isolate;">${perDoseCap!=null? perDoseCap+' مجم/جرعة':''}${perDoseCap!=null&&perDayCap!=null? ' · ':''}${perDayCap!=null? Math.round(perDayCap*10)/10+' مجم/يوم':''}</b></div>`:''}
         ${capHit? `<div class="ds-hint" style="color:#B8443A;">الجرعة المحسوبة كانت فوق السقف — اتعرض السقف من المرجع.</div>`:''}
