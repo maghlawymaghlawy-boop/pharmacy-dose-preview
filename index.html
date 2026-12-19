@@ -2387,7 +2387,7 @@ function dsComboHtml(row){
     const cObj=savedC['__baseconc']||null;
     const conc=cObj? parseFloat(cObj.v):null;
     if(conc){
-      const ml=Math.round((mgPerDose/conc)*10)/10;
+      const ml=Math.round((mgPerDose*5/conc)*10)/10;
       volHtml=`<div class="ds-ml">${ml} مل لكل جرعة <span>(التركيز ${esc(String(conc))} مجم ${esc(combo.base)} في 5 مل)</span></div>`;
     } else {
       volHtml=`<div class="ds-hint">تركيز ${esc(combo.baseAr)} مش مسجل في الكارت — اكتبه من العلبة:</div>
