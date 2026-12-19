@@ -2527,6 +2527,13 @@ function dsWireAmt(){
     dsAmtPush(DS.row, cur).then(ok=>{ if(!ok){ const b=document.getElementById('dsResult'); if(b){ const n=document.createElement('div'); n.className='ds-ref'; n.style.marginTop='6px'; n.textContent='مش اتحفظ على السيرفر — جرّب تاني.'; b.appendChild(n);} } });
   };
 }
+function dsDoseAmbiguous(dose){
+  const txt=String(dose||'');
+  const re=/(\d+(?:\.\d+)?)(?:\s*[–-]\s*(\d+(?:\.\d+)?))?\s*(mg|microgram|mcg|micrograms)\s*\/\s*kg/gi;
+  const vals=new Set(); let m;
+  while((m=re.exec(txt))){ vals.add(m[1]+'-'+(m[2]||'')); }
+  return vals.size>1;
+}
 function dsResultHtml(row, who){
   if(dsIngredientList(row.active).length>1){
     try{ const c=dsComboHtml(row); if(c) return c; }catch(e){}
@@ -2564,11 +2571,11 @@ function dsResultHtml(row, who){
       <div class="ds-ref">مفيش أي رقم من برّه المرجع.</div>`;
   }
   const ageM = DS.mode==='child' ? dsAgeMonths() : null;
-  const parsed = dsParseDose(who.dose, ageM);
+  const parsed = dsDoseAmbiguous(who.dose) ? null : dsParseDose(who.dose, ageM);
   let body='';
   if(!parsed){
-    body = `<div class="ds-hint">الجرعة في المرجع مكتوبة بالوزن/السن لكن مش بصيغة مجم/كجم — راجع النص المنقول تحت.</div>
-      <div class="ds-ref">جرعة بالسن من المرجع العام — راجع نشرة الصنف قبل الاستخدام.</div>`;
+    body = `<div class="ds-hint">الجرعة في المرجع فيها أكتر من فئة سنية/وزنية أو مش بصيغة مجم/كجم واضحة — مفيش حساب آلي.</div>
+      <div class="ds-ref">راجع النص المنقول تحت ونشرة الصنف قبل الحساب — مفيش رقم من غير مصدر واضح.</div>`;
   } else {
     const w=dsWeight();
     if(!w.kg){ body=`<div class="empty-state">${w.outOfRange? 'معادلة الوزن من السن للأعمار 1–10 سنة بس — اكتب الوزن' : 'اكتب الوزن أو السن'}</div>`; }
